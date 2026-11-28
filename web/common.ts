@@ -190,10 +190,12 @@ function pointParts(p: PlayerPoints): { label: string; n: number }[] {
 
 // A player's points as a track to the goal, one segment per source, with the
 // sources named under it: how close they are to winning, and why.
-export function pointsTrack(p: PlayerPoints, goal: number): string {
+// `badges`: the icons of the titles and great beasts behind a source's points
+// (#610), beside its name.
+export function pointsTrack(p: PlayerPoints, goal: number, badges: Record<string, string> = {}): string {
   const parts = pointParts(p);
   const segs = parts.map((x, k) => `<i class="s${k}" style="width:${(Math.min(x.n, goal) / goal) * 100}%"></i>`).join('');
-  const words = parts.map((x, k) => `<span><i class="s${k}"></i>${x.label} <b>${x.n}</b></span>`).join('');
+  const words = parts.map((x, k) => `<span><i class="s${k}"></i>${x.label}${badges[x.label] ? ` <em class="badges">${badges[x.label]}</em>` : ''} <b>${x.n}</b></span>`).join('');
   return `<div class="ptrack${p.publicPoints >= goal ? ' full' : ''}"><div class="pbar">${segs}</div>${words ? `<div class="pwhy">${words}</div>` : ''}</div>`;
 }
 

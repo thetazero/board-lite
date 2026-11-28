@@ -351,9 +351,9 @@ function tvDragon(d: DragonView, all: DragonView[], roomy: boolean, round: numbe
 
 // A player's dragons in brief, for a board too crowded for the list (#406):
 // each dragon a picture (its size its stage) over its health bar, grouped by
-// element, biggest first; knocked out ones greyed, perched ones ringed. Then
-// the power of the raid-ready ones (what their vote is worth), and how many
-// can't fight and why.
+// element, biggest first; knocked out ones greyed, perched ones ringed. Below
+// them, on its own line (#610), the power of the raid-ready ones (what their
+// vote is worth).
 const ELEMENT_ORDER = Object.keys(ELEMENT_COLORS);
 function tvDragonsBrief(ds: DragonView[], all: DragonView[]): string {
   if (!ds.length) return '<div class="none">No dragons</div>';
@@ -364,10 +364,7 @@ function tvDragonsBrief(ds: DragonView[], all: DragonView[]): string {
     return `<span class="bdragon${st}${gap}" title="${esc(dragonLabel(d, all))}">${dragonBadge(d, 40)}${d.stage ? hpBar(d.hp, d.maxHp) : '<i></i>'}</span>`;
   }).join('');
   const power = ds.filter((d) => d.canRaid).reduce((s, d) => s + d.power, 0);
-  const out = ds.filter((d) => d.status === 'out').length;
-  const perched = ds.filter((d) => d.perch).length;
-  const tags = `${powerTag(power)}${out ? ` <em class="st-out">${out} knocked out</em>` : ''}${perched ? ` <em class="st-perched">${perched} perched</em>` : ''}`;
-  return `<div class="btiles">${tiles}<span class="bsum">${tags}</span></div>`;
+  return `<div class="btiles">${tiles}</div><div class="bsum">${powerTag(power)}</div>`;
 }
 
 // Why a seat isn't a person playing right now.
@@ -413,8 +410,10 @@ function renderGame(g: PublicState) {
   shown = g;
   const n = g.players.length;
   const players = g.players.map((p, i) => {
-    const titles = g.titles.filter((t) => t.holder === i).map((t) => `<span class="title-badge" title="${esc(t.name)}">${icon(TITLE_ICON[t.key], 1.1)}</span>`).join('')
-      + g.beasts.filter((b) => b.slainBy === i).map((b) => `<span class="title-badge" title="${esc(b.name)} slain">${icon(b.key, 1.1)}</span>`).join('');
+    const badges = {
+      Titles: g.titles.filter((t) => t.holder === i).map((t) => `<span title="${esc(t.name)}">${icon(TITLE_ICON[t.key], 1.2)}</span>`).join(''),
+      'Great beasts': g.beasts.filter((b) => b.slainBy === i).map((b) => `<span title="${esc(b.name)} slain">${icon(b.key, 1.2)}</span>`).join(''),
+    };
     const mine = g.dragons.filter((d) => d.owner === i);
     const dragons = mine.map((d) => tvDragon(d, g.dragons, n <= 4, g.round)).join('') || '<div class="none">No dragons</div>';
     const seat = snap!.lobby.seats[i];
@@ -424,11 +423,10 @@ function renderGame(g: PublicState) {
       <div class="pcard${turn ? ' turn' : ''}" style="--pc:${PLAYER_COLORS[i]}">
         <div class="phead">
           <span class="pname">${esc(names[i])}${seatTag(seat)}</span>
-          ${titles ? `<span class="badges">${titles}</span>` : ''}
           <span class="hand" title="cards in hand">${icon('cards', 1.2)}${p.handSize}</span>
           <span class="pts">${icon('points', 1.3)}<b>${g.finalTotals?.[i] ?? p.publicPoints}</b></span>
         </div>
-        ${g.phase === 'over' ? '' : pointsTrack(p, g.pointsToWin)}
+        ${g.phase === 'over' ? '' : pointsTrack(p, g.pointsToWin, badges)}
         ${seatNote(seat)}${what ? `<span class="doing">${what}</span>` : ''}
         <div class="dragons">${dragons}</div>
         ${remote ? '' : `<div class="dragons brief">${tvDragonsBrief(mine, g.dragons)}</div>`}
@@ -503,10 +501,12 @@ function fitSide() {
   const start = parseFloat(getComputedStyle(sides[0]).fontSize);
   const min = parseFloat(getComputedStyle(document.body).fontSize) * 1.05;
   // (A corner's size is its own, so a corner too wide isn't helped by shrinking the cards.)
+  const names = app.querySelectorAll<HTMLElement>('.phead .pname');
   const rows = app.querySelectorAll<HTMLElement>('.phead, .dragons');
   const tall = () => sides.some((s) => s.scrollHeight > s.clientHeight + 1);
-  const over = () => tall() || [...rows].some((r) => r.scrollWidth > r.clientWidth + 1);
-  const fit = (floor: number) => {
+  const wide = (els: Iterable<HTMLElement>) => [...els].some((r) => r.scrollWidth > r.clientWidth + 1);
+  const over = () => tall() || wide(rows);
+  const fit = (floor: number, over: () => boolean) => {
     let px = start;
     for (const s of sides) s.style.fontSize = `${px}px`;
     while (over() && px > floor) {
@@ -514,18 +514,19 @@ function fitSide() {
       for (const s of sides) s.style.fontSize = `${px}px`;
     }
   };
-  fit(Math.max(min, start * BRIEF_BELOW));
+  fit(Math.max(min, start * BRIEF_BELOW), over);
   if (!over()) return;
   if (!tall()) {
-    fit(min);
+    fit(min, over);
     if (!over()) return;
     // Still too wide: a dragon's tag and health bar go on a line of their own.
     for (const s of sides) s.classList.add('wrapstate');
     if (!tall()) return;
   }
-  // In brief, a card is mostly pictures and a few numbers: it may go a little smaller.
+  // In brief, a card is mostly pictures and a few numbers: it may go a little smaller,
+  // and does until every name shows in full (#610).
   for (const s of sides) s.classList.add('brief');
-  fit(min * 0.85);
+  fit(min * 0.85, () => over() || wide(names));
 }
 // How far the list of dragons may shrink, from the size the cards start at,
 // before they show in brief instead.
