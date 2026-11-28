@@ -131,7 +131,7 @@ export interface PublicState {
   finalTotals: number[] | null;
   standings: Standing[] | null; // once it's over: the final order, ties marked
   log: EventView[]; // public events, talk aside
-  talk: EventView[]; // the latest public talk
+  talk: EventView[]; // the latest public talk, for the spectators' text view: not shown on the TV
 }
 
 export interface CardView {

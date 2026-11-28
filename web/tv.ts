@@ -11,7 +11,7 @@ import { openRoom } from './tvroom.ts';
 import { steady } from './taps.ts';
 import type { DragonView, EventView, PublicState, SavedGame, Snapshot, TargetView } from '../src/state.ts';
 import {
-  ELEMENT_COLORS, PLAYER_COLORS, starterName, POINTS_TO_WIN, STAGE_LABEL, TERRAIN_COLORS, TERRAIN_NAMES, TITLE_ICON, buildingIcon, dieFace, dragonBadge, dragonChip, dragonLabel, dragonState, elemWords, esc, eventHtml, hungerTags, gainChips, netChips, hpBar, statTag, hpFill, powerTag, icon, iconText, openSeat, lastRoundHtml, mapSvg, pointsTrack, named, playerTag, post, resChips, savedWhen, resIcon, standingsHtml, tiebreakNote, watch, fadeAway,
+  ELEMENT_COLORS, PLAYER_COLORS, starterName, POINTS_TO_WIN, STAGE_LABEL, TERRAIN_COLORS, TERRAIN_NAMES, TITLE_ICON, buildingIcon, dieFace, dragonBadge, dragonChip, dragonLabel, dragonState, elemWords, esc, eventHtml, hungerTags, gainChips, netChips, hpBar, statTag, hpFill, powerTag, icon, iconText, openSeat, lastRoundHtml, mapSvg, pointsTrack, playerTag, post, resChips, savedWhen, resIcon, standingsHtml, tiebreakNote, watch, fadeAway,
 } from './common.ts';
 import { foeStack, kingdomCard, lootLine, pointsLeader, pointsLine, voterTag } from './kingdom.ts';
 import { TITLE_READ_MS, TITLE_TOAST_MS, TitleNews, type TitleChange } from './titles.ts';
@@ -442,10 +442,8 @@ function renderGame(g: PublicState) {
   // The race for the great beasts: each one, what it's weak to, and who slew it.
   const beasts = g.beasts.map((b) => `<li class="beast${b.slainBy !== null ? ' slain' : ''}">${icon(b.key, 1.5)}<b>${esc(b.name)}</b>
     ${b.slainBy === null ? `<span class="weak">Weak to ${elemWords(b.weak)}</span>` : `<span>Slain by ${playerTag(b.slainBy, names)}</span>`}</li>`).join('');
-  // Things that happened and what people said, in the order they did.
-  const feed = [...g.log.map((e) => ({ i: e.i, html: eventHtml(e, g, names), said: false })), ...g.talk.map((e) => ({ i: e.i, html: talkLine(e.text, g), said: true }))]
-    .filter((x) => x.html).sort((a, b) => a.i - b.i).slice(-5)
-    .map((x) => `<li${x.said ? ' class="said"' : ''}>${x.html}</li>`).join('');
+  // Things that happened. Table talk is on the phones only (#601).
+  const feed = g.log.map((e) => eventHtml(e, g, names)).filter(Boolean).slice(-5).map((html) => `<li>${html}</li>`).join('');
   theBoard();
   const highlight = g.phase === 'action' ? g.turn : null;
   // The flat map needs a legend; the 3D board shows what things are.
@@ -532,12 +530,6 @@ function fitSide() {
 // How far the list of dragons may shrink, from the size the cards start at,
 // before they show in brief instead.
 const BRIEF_BELOW = 0.8;
-
-// "P2 says: "hi"" -> the speaker's name, then what they said.
-function talkLine(text: string, g: PublicState): string {
-  const m = /^(P\d) says: "(.*)"$/.exec(text);
-  return m ? `${named(m[1], names)} <q>${esc(m[2])}</q>` : named(text, names, g.dragons);
-}
 
 // ---------- overlays ----------
 

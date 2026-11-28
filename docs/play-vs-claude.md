@@ -47,9 +47,9 @@ The runner prints this command, with its directory filled in, when it stops earl
 
 ## Talking with Claude
 
-Claude isn't in the room, so it only hears what goes through the game. On the phone, the bar at the bottom is the table talk: tap it to read everything said and to talk, to **Everyone** (it shows on the TV) or to one player privately (only they see it). Claude players read and answer talk the same way, and they're told who at the table is a person.
+Claude isn't in the room, so it only hears what goes through the game. On the phone, the bar at the bottom is the table talk: tap it to read everything said and to talk, to **Everyone** or to one player privately (only they see it). Claude players read and answer talk the same way, and they're told who at the table is a person.
 
-The TV shows the latest public talk next to the game events. Private messages between other players never show anywhere but their own phones (or the Claude player's own view).
+Talk doesn't show on the TV. Private messages between other players never show anywhere but their own phones (or the Claude player's own view).
 
 ## What Claude can see and do
 
