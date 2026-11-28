@@ -1942,6 +1942,18 @@ export const SCENES: Scene[] = [
     shots: () => [{ file: 'tv-fauna-fight-3p', caption: 'TV: two hatchlings against a Cave Bear, mid-replay', client: 'tv', waitMs: 2200, then: (room) => room.mutate((g2) => huntBear(g2)) }],
   },
   {
+    // A fight over the sea, against the Leviathan (#608): one sheet of water under it all.
+    name: 'leviathan-fight-3p',
+    players: 3,
+    seed: 1,
+    until: (g) => g.round === 3 && g.phase === 'action',
+    setup: (g) => beastHunters(g),
+    shots: () => [{
+      file: 'tv-leviathan-fight-3p', caption: 'TV: a fight against the Leviathan mid-replay, on the open sea', client: 'tv', waitMs: 3200,
+      then: (room) => room.mutate((g2) => hunt(g2, Object.keys(g2.map).find((k) => g2.map[k].fauna === 'leviathan')!)),
+    }],
+  },
+  {
     // The same fight as it starts: the coin flip for who strikes first (#439).
     name: 'fauna-coin-3p',
     players: 3,
@@ -2425,8 +2437,12 @@ function perchedPasture(g: Game): string {
 
 // The acting player sends every ready dragon against the Thunderbird.
 function huntPeak(g: Game) {
+  hunt(g, PEAK);
+}
+
+function hunt(g: Game, hex: string) {
   const ids = g.dragons.filter((d) => d.owner === g.turn && ready(d)).map((d) => d.id);
-  apply(g, g.turn, { do: 'clear', hex: PEAK, dragons: ids });
+  apply(g, g.turn, { do: 'clear', hex, dragons: ids });
 }
 
 // A Cave Bear on an open hex beside the acting player's tower, and two
