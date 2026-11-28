@@ -554,7 +554,7 @@ body.recap-page { font-size: 16px; }
 .standings li.won .ptag { color: color-mix(in oklab, var(--pc) 45%, #1a1218); }
 .standings .total { justify-self: end; display: inline-flex; align-items: center; gap: .15em; }
 .standings .tie { font-size: .65em; font-weight: 700; color: var(--text); border: 1px solid currentColor; border-radius: 4px; padding: 0 .3em; vertical-align: middle; }
-.raidbox { width: 94vw; max-height: 96vh; overflow: hidden; text-align: center; }
+.raidbox { width: 94vw; max-height: 96vh; overflow: visible clip; text-align: center; } /* Not clipped sideways: the leading kingdom's outline reaches past the edge columns. */
 .raidbox h1 { font-size: 2.6em; margin: .2em 0; color: var(--hit); }
 .raidbox h1 small { font-size: .5em; }
 .raidbox .sub { color: var(--muted); font-size: 1.2em; margin: 0 0 .8em; }
