@@ -4,6 +4,7 @@ import { botStep, playToEnd } from '../src/bot.ts';
 import { RuleError, apply, splitLoot, bankRates, canRaid, dragonPower, buildingClass, lootOf, buildingPoints, buildingYield, dragonCapacity, newGame, production, score, standings, turnOrder, waitingOn, type Game, type GameEvent } from '../src/engine.ts';
 import { ACTIONS, BEASTS, BUILDINGS, DRAGONS, FAUNA, FAUNA_BY_DISTANCE, RESOURCES, TARGETS, TUNING, UNITS, UPGRADES, combatPower, targetPower } from '../src/data.ts';
 import { publicState, seatState } from '../src/state.ts';
+import { eventHtml } from '../web/common.ts';
 import { seatView, type ViewOptions } from '../src/view.ts';
 import { PEAK, distance, generateMap, leviathanWaters, mapRadius, neighbors, parseKey, startOpportunity, terrainCounts, towerSpots } from '../src/map.ts';
 
@@ -1599,4 +1600,21 @@ test('a Claude player without the expected-production option sees production as 
   // Every other line is the same as with the option on.
   const strip = (v: string) => v.split('\n').filter((l) => !/^P\d|^Each round you make/.test(l));
   assert.deepEqual(strip(view), strip(playerView(g, 1, 25)));
+});
+
+test("a War Horn's line on the TV says how many raids the round holds (#594)", () => {
+  const g = newGame(2, 7);
+  keepAll(g);
+  const lines = [1, 2].map((n) => {
+    const p = g.turn;
+    g.players[p].hand.push({ id: `cwh${n}`, deck: 'action', key: 'war_horn' });
+    rich(g, p);
+    apply(g, p, { do: 'play', card: `cwh${n}` });
+    const e = publicState(g, 1000).log.findLast((x) => x.ev?.k === 'play')!;
+    const html = eventHtml(e, publicState(g), ['Ada', 'Briar']);
+    if (n === 1) apply(g, p, { do: 'end' });
+    return html.replace(/<[^>]*>/g, '');
+  });
+  assert.match(lines[0], /plays War Horn: 2 raids this round$/);
+  assert.match(lines[1], /plays War Horn: 3 raids this round$/);
 });

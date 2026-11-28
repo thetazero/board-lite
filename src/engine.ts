@@ -116,6 +116,7 @@ export type GameEvent =
   | { k: 'floor'; p: number; floors: number; project?: boolean }
   | { k: 'upgrade'; p: number; u: string; name: string; on: string; hex: string; project?: boolean }
   | { k: 'hatch'; p: number; d: string; project?: boolean }
+  // `raids`: how many raids the round holds in all, this War Horn's included.
   | { k: 'play'; p: number; card: string; name: string; gain?: Bundle; d?: string; raids?: number; hex?: string; fauna?: string }
   // A player's dragons attack what holds a hex: its beast (at full health)
   // and the rivals' dragons perched there. `units` are the defenders, the
