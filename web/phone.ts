@@ -7,12 +7,13 @@
 
 import type { Command, Side } from '../src/command.ts';
 import type { Resource } from '../src/data.ts';
-import type { CardView, DragonStageView, DragonView, PublicState, SavedGame, SeatState, Snapshot, TargetView } from '../src/state.ts';
+import type { CardView, DragonStageView, DragonView, PublicState, SeatState, Snapshot, TargetView } from '../src/state.ts';
 import {
   ELEMENT_COLORS, PLAYER_COLORS, fadeAway, starterName, RESOURCES, STAGE_LABEL, buildingIcon, dragonBadge, dragonChip, dragonLabel as dragonName, dragonState, hungerTags, elemIcon, elemWords, esc, hpBar, icon, powerTag, statTag, iconText, hexCenter, incomeText, openSeat, lastRoundHtml, mapSvg, named, playerTag, post, resChips, resIcon, savedWhen, standingsHtml, tiebreakNote, watch,
 } from './common.ts';
 import { doesParts, changeParts, tapHint, type Does } from './does.ts';
 import { foeStack, kingdomCard, lootLine, pointsLeader, pointsLine, voterTag } from './kingdom.ts';
+import { GameList, forgetSeat, keepSeat, lastSeat, seatIn } from './games.ts';
 import { qrSvg } from './qr.ts';
 import { morph } from './morph.ts';
 import { askKey, PhoneView, type View } from './view.ts';
@@ -85,17 +86,24 @@ async function boot() {
   if (path) code = path[1].toUpperCase();
   const hash = new URLSearchParams(location.hash.slice(1));
   if (hash.get('code') && hash.get('token')) {
-    localStorage.setItem('seat', JSON.stringify({ code: hash.get('code'), token: hash.get('token') }));
+    code = hash.get('code')!;
+    keepSeat(localStorage, code, hash.get('token')!);
     history.replaceState(null, '', '/');
   }
   // The seat this phone holds comes back on its own: a reload, a closed tab, a
-  // phone that slept. A room's address (the TV's QR code) for another room
-  // wins over a seat remembered from an earlier game.
+  // phone that slept. A room's address (the TV's QR code, or a row of the saved
+  // games) opens this phone's seat in that room; with none, the last seat's
+  // game comes back, unless it's saved: then it waits in the home page's list.
   try {
-    const saved = JSON.parse(localStorage.getItem('seat') ?? 'null');
-    if (saved?.code && saved?.token && (!code || code === saved.code)) {
-      const r = await fetch(`/api/rooms/${saved.code}?token=${saved.token}`);
-      if (r.ok && (await r.json()).seated) return enter(saved.code, saved.token);
+    const token = code && seatIn(localStorage, code);
+    const seat = !code ? lastSeat(localStorage) : token ? { code, token } : null;
+    if (seat) {
+      const r = await fetch(`/api/rooms/${seat.code}?token=${seat.token}`);
+      const room = r.ok ? await r.json() : null;
+      if (room?.seated && (code || !room.lobby.saved)) {
+        keepSeat(localStorage, seat.code, seat.token);
+        return enter(seat.code, seat.token);
+      }
     }
   } catch { /* fall through to the join form */ }
   renderJoin();
@@ -122,8 +130,8 @@ async function renderJoin(err = '', typed?: { code: string; name: string }, news
   if (lobby?.started) return renderSeats(lobby, err, name, news);
   const known = !!lobby; // the room is there: no code to type
   err ||= room.error ?? ''; // a link to a room that isn't there says so right away
-  // With no room yet, the server's saved games are offered too: each opens on its seats.
-  const saved: SavedGame[] = known ? [] : await fetch('/api/saved').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  // With no room yet, the games this device is in are offered too: each opens on its own seat.
+  if (!known) await myList.load();
   app.innerHTML = `
     <div class="joinpage${known ? '' : ' home'}">
       <div class="hero">${tableScene(PLAYER_COLORS.slice(0, 3), 360, 200)}${known ? '' : tableScene(PLAYER_COLORS.slice(0, 3), 480, 124, 0.4, 1)}<h1 class="title">board-lite</h1></div>
@@ -141,11 +149,13 @@ async function renderJoin(err = '', typed?: { code: string; name: string }, news
           <p id="hosthow" hidden>On the TV, open <b class="url">${esc(`${location.host}/tv`)}</b>. Then join here with the room code it shows.</p>
           <button id="notv" class="quiet" type="button">Play with no TV</button>
         </div>`}
-        ${saved.length ? `<div class="hostline savedgames"><p>Saved games</p><ul>${saved.slice(0, 5).map((g) => `<li><a class="button" href="/${esc(g.code)}"><b>${esc(g.names.join(', '))}</b><small>Round ${g.round}, saved ${esc(savedWhen(g.savedAt))}</small></a></li>`).join('')}</ul></div>` : ''}
       </form>
+      ${known || !myList.games.length ? '' : '<div class="savedgames" id="mygames"></div>'}
     </div><div id="joinbook"></div>`;
+  myList.draw(document.getElementById('mygames'));
   wireJoin();
 }
+const myList = new GameList(localStorage, () => location.host);
 
 // What's still to type before joining (or, with `code` false, before making a
 // room): said on the page, by the field.
@@ -207,7 +217,7 @@ async function join(c: string, name: string, typed: string) {
   try {
     const r = await post(`/api/rooms/${c}/join`, { name, via: 'phone' });
     localStorage.setItem('name', name);
-    localStorage.setItem('seat', JSON.stringify({ code: c, token: r.token }));
+    keepSeat(localStorage, c, String(r.token));
     enter(c, String(r.token));
   } catch (er) {
     renderJoin(er instanceof Error ? er.message : String(er), { code: c, name: typed });
@@ -256,6 +266,7 @@ function enter(c: string, t: string) {
     app.inert = !ok;
   }, () => {
     const gone = code;
+    forgetSeat(localStorage, gone);
     code = '';
     leaveToJoin(`Room ${gone} is no longer on the server.`);
   });
@@ -383,12 +394,14 @@ function seatIndex(): number {
   return snap!.seat;
 }
 
+// The seat isn't this phone's any more.
 function leaveToJoin(msg: string) {
   closeTalk();
   table.hide();
   seenHand = null;
   stop?.();
   stop = null;
+  if (code) forgetSeat(localStorage, code);
   localStorage.removeItem('seat');
   menu = false;
   bookTab = null;
@@ -449,8 +462,7 @@ function renderLobby() {
 
 // A saved game: the table stopped partway through, to continue later. Anyone
 // at it continues it here, on the TV, or on another phone; the Claude players
-// come back by themselves. Leave goes to the join form, which says the
-// game's address (a public website lists no one's saved games).
+// come back by themselves. Home keeps the seat: the home page lists the game.
 function renderSaved() {
   const l = snap!.lobby;
   const me = seatIndex();
@@ -470,11 +482,13 @@ function renderSaved() {
         <ul class="seatlist">${l.seats.map(seat).join('')}</ul>
         ${act('Continue', 'id="continue"')}
         <p class="hint">Continue when everyone is back, here or on the TV.</p>
-        <button id="leave" class="ghost">Leave</button>
+        <button id="home" class="ghost">Home</button>
       </div>
     </div>`));
+  // Reloaded, or opened again later, this page is the home page.
+  if (location.pathname !== '/') history.replaceState(null, '', '/');
   on('continue', () => call(`/api/rooms/${code}/continue`, { token }));
-  on('leave', () => leaveToJoin(`The game is saved. To continue it, open ${location.host}/${l.code} and tap your name.`));
+  on('home', () => location.assign('/'));
 }
 
 // A game with no TV: the others join from this phone's screen, at the address

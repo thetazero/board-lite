@@ -124,6 +124,12 @@ fn under_way(g: &Game, seats: impl Iterator<Item = (Kind, bool)>) -> bool {
     }
     g.phase != Phase::Over && n == g.players.len() && !open && people > left
 }
+/// A game in the list of a device that asks about it.
+pub enum Listed {
+    Gone, // it's over, or not the device's
+    Lobby,
+    Game(Value),
+}
 /// The game file: the game, and the taps already done, saved in one write so that
 /// after a restart a tap is either in both or in neither.
 #[derive(Serialize)]
@@ -493,12 +499,18 @@ impl Room {
     pub fn saved_code(file: &Path) -> Option<String> {
         read_saved(&beside(file, ".seats.json")).map(|s| s.code)
     }
-    /// When it was saved, if it's waiting to be continued, with its round and who's at the table.
-    pub fn waiting(&self) -> Option<(i64, Value)> {
+    /// What a device that holds this token is told of the game, for its list. Asking is no sign that anyone is there.
+    pub fn listed(&self, tok: &str) -> Listed {
         let i = &*lock(&self.inner);
-        let (at, g) = (i.saved_at?, i.game.as_ref()?);
+        if tok != self.host && !i.seats.iter().any(|s| s.kind == Kind::Player && s.token == tok) {
+            return Listed::Gone;
+        }
+        let Some(g) = &i.game else { return Listed::Lobby };
+        if g.phase == Phase::Over || i.abandoned() {
+            return Listed::Gone;
+        }
         let names: Vec<&str> = i.seats.iter().map(|s| s.name.as_str()).collect();
-        Some((at, json!({"code": self.code, "savedAt": at, "round": g.round, "names": names})))
+        Listed::Game(json!({"code": self.code, "savedAt": i.saved_at, "round": g.round, "names": names}))
     }
     /// Whether anyone is in it: what the terminal lists at the start.
     pub fn in_use(&self) -> bool {

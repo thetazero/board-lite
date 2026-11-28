@@ -25,6 +25,7 @@ export interface Shot {
   seat?: number; // phone: whose phone; none means a phone that hasn't joined
   path?: string | ((room: Room) => string); // a phone that hasn't joined: the address it opens (default: the room's, /CODE); TV: opens this instead of the room (/tv makes a new room)
   remember?: string; // a phone that hasn't joined: the name it remembers from an earlier game
+  holds?: 'seat' | 'tv'; // the browser remembers the room: its first seat, or that it was its TV
   fill?: { code?: string; name?: string }; // the join form: typed in, then Join tapped
   guest?: boolean; // TV: a second screen opened on the room's address, without the room's host token
   tailscale?: boolean; // TV: the machine also has a Tailscale address
@@ -1313,9 +1314,11 @@ export const SCENES: Scene[] = [
     shots: () => [
       { file: 'tv-saved-4p', caption: 'TV: a saved game, waiting for the table to come back and continue it', client: 'tv' },
       { file: 'phone-saved-4p', caption: 'Phone: a saved game, with Continue', client: 'phone', seat: 0 },
-      { file: 'phone-join-saved', caption: 'Phone: the join form offers the saved games', client: 'phone', path: '/', waitFor: '.savedgames' },
+      { file: 'phone-join-saved', caption: 'Phone: the home page offers the saved games this phone is in', client: 'phone', path: '/', holds: 'seat', waitFor: '.savedgames', sizes: true },
+      { file: 'phone-remove-saved', caption: 'Phone: taking a saved game off the list says how to get back to it', client: 'phone', path: '/', holds: 'seat', waitFor: '.savedgames', clicks: ['[data-remove-game]'] },
+      { file: 'home-tv-saved', caption: 'A big screen: the home page offers the saved games this screen was the TV of', client: 'phone', window: [1920, 1080], path: '/', holds: 'tv', waitFor: '.savedgames' },
       { file: 'phone-seats-saved', caption: "Phone: a saved game's address: tap your name to take your seat back", client: 'phone', waitFor: '.seats' },
-      { file: 'tv-lobby-saved-games', caption: "TV: a new room's lobby offers the saved games", client: 'tv', path: '/tv', waitFor: '.savedgames' },
+      { file: 'tv-lobby-saved-games', caption: "TV: a new room's lobby offers the saved games this screen was the TV of", client: 'tv', path: '/tv', holds: 'tv', waitFor: '.savedgames' },
       { file: 'tv-saved-continue-4p', caption: 'TV: Continue pressed: the game goes on where it was', client: 'tv', clicks: ['#continue'], waitFor: '.board' },
     ],
   },

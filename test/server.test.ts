@@ -994,7 +994,7 @@ test('saving a game: it stops for everyone, survives a restart however old, and 
   const waited = await room.wait(ada, 100);
   assert.equal(waited.code, 2, "a CLI or Claude player's wait doesn't wake on a saved game");
   assert.equal(room.game!.log.length, log, 'and no bot moves');
-  const listed = (await (await fetch(`${first.base}/api/saved`)).json()) as { code: string; round: number; names: string[] }[];
+  const listed = (await first.post('/api/saved', { games: [{ code: made.code, token: bram }] })).games as unknown as { code: string; round: number; names: string[] }[];
   assert.deepEqual(listed.map((s) => [s.code, s.round, s.names]), [[made.code, 1, ['Ada', 'Bram', 'Tick']]]);
   const file = room.file;
   first.stop();
@@ -1014,7 +1014,8 @@ test('saving a game: it stops for everyone, survives a restart however old, and 
     assert.equal(back.lobby().saved, null);
     await again.post(`/api/rooms/${made.code}/continue`, { token: bram }); // a second tap does nothing
     back.command(ada, { do: 'end' });
-    assert.deepEqual((await (await fetch(`${again.base}/api/saved`)).json()), []);
+    const [still] = (await again.post('/api/saved', { games: [{ code: made.code, token: ada }] })).games as unknown as { savedAt: number | null }[];
+    assert.equal(still.savedAt, null, 'in progress');
   } finally {
     again.stop();
   }
@@ -1073,7 +1074,7 @@ test('a game left idle saves itself, over a restart too, and the table continues
       s.server.tidy();
       assert.deepEqual(s.rooms.keys(), [g.code]);
       assert.equal(s.rooms.get(g.code)!.lobby().saved, last, 'saved as of when it stopped');
-      if (!site) assert.deepEqual((await s.get('/api/saved')).map((x: any) => x.code), [g.code]);
+      assert.deepEqual(((await s.post('/api/saved', { games: [{ code: g.code, token: g.tokens[0] }] })) as any).games.map((x: any) => x.code), [g.code]);
       assert.ok(JSON.parse(readFileSync(seatsOf(g.file), 'utf8')).savedAt, 'on disk too');
       await continues(s, g);
       s.server.tidy();

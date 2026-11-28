@@ -1,7 +1,7 @@
 //! The server: serves the clients and runs rooms, at home or as a public website.
 use crate::limits::{Hold, Limits, clear_old, is_recap_id, lock, visitor};
 use crate::mcp;
-use crate::room::{DOWN, Fail, Here, Place, Res, Room, new_code, remove_files};
+use crate::room::{DOWN, Fail, Here, Listed, Place, Res, Room, new_code, remove_files};
 use bytes::Bytes;
 use futures_util::Stream;
 use futures_util::stream::unfold;
@@ -35,6 +35,8 @@ include!("../generated/assets.rs");
 
 const PREVIEW_TEXT: &str = "Raise dragons and raid kingdoms.";
 const MAX_BODY: usize = 4096;
+const MAX_SAVED_BODY: usize = 16 * 1024;
+const MAX_ASKED: usize = 100; // games a device asks about at once (web/games.ts)
 const MAX_MCP_BODY: usize = 16384;
 const PING: Duration = Duration::from_secs(15); // web/common.ts's STALE_MS allows for a couple missed
 const HEALTH: Duration = Duration::from_secs(3); // how long /healthz keeps its answer, so asking often doesn't keep the disk busy
@@ -513,7 +515,7 @@ impl Server {
             })),
             "rulebook" if get => return Ok(ok(crate::state::rulebook())),
             "recaps" if get && parts_.len() == 2 => return Ok(self.recap(parts_[1])),
-            "saved" if get => return Ok(ok(self.saved())), // strangers' games aren't listed: open the room's link
+            "saved" if post => return Ok(ok(self.saved(&body(req, MAX_SAVED_BODY).await?))),
             "rooms" => {}
             _ => return Ok(not_found()),
         }
@@ -614,14 +616,21 @@ impl Server {
         }
         Ok(ok(json!({})))
     }
-    // Saved games, newest first; strangers' games aren't listed on a public website.
-    fn saved(&self) -> Value {
-        if self.site.is_some() {
-            return json!([]);
+    // Which of a device's games can be continued, and which are over or not its own.
+    // A game is told only to whoever holds one of its tokens, and a wrong token gets
+    // what a wrong code does: asking finds no one's games.
+    fn saved(&self, b: &Map<String, Value>) -> Value {
+        let (mut games, mut gone) = (vec![], vec![]);
+        for asked in b.get("games").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object).take(MAX_ASKED) {
+            let (code, tok) = (str_of(asked, "code"), str_of(asked, "token"));
+            let room = lock(&self.rooms).get(code).cloned();
+            match room.map_or(Listed::Gone, |r| r.listed(tok)) {
+                Listed::Gone => gone.push(code),
+                Listed::Lobby => {}
+                Listed::Game(v) => games.push(v),
+            }
         }
-        let mut all: Vec<(i64, Value)> = lock(&self.rooms).values().filter_map(|r| r.waiting()).collect();
-        all.sort_by_key(|x| -x.0);
-        all.into_iter().map(|x| x.1).collect()
+        json!({"games": games, "gone": gone})
     }
     // Continuing a saved game at home brings back the Claude players who were
     // at it: each of their runners starts again with --resume. Only runners on

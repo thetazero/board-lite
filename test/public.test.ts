@@ -113,10 +113,16 @@ test('a public website says nothing of its machine or of other games, and limits
     assert.equal(lobby.file, '', 'not where the game file is');
     await s.post(`/api/rooms/${code}/bot`, { token: hostToken, strong: true });
     assert.ok(!s.rooms.get(code)!.seats[0].strong, 'no strong bots');
-    await s.post(`/api/rooms/${code}/join`, { name: 'Ada' });
+    const { token } = (await s.post(`/api/rooms/${code}/join`, { name: 'Ada' })).data;
+    const list = async (...games: object[]) => (await s.post('/api/saved', { games })).data;
+    assert.deepEqual(await list({ code, token }), { games: [], gone: [] }, 'a lobby is kept, and not listed');
     await s.post(`/api/rooms/${code}/start`, { token: hostToken });
     await s.post(`/api/rooms/${code}/save`, { token: hostToken });
-    assert.deepEqual(await (await fetch(`${s.url}/api/saved`)).json(), [], 'saved games are not listed');
+    // A seat's token and the TV's list the game; without one it's as if there were no game.
+    for (const t of [token, hostToken]) assert.deepEqual((await list({ code, token: t })).games.map((g: any) => [g.code, g.round, g.names.includes('Ada')]), [[code, 1, true]]);
+    assert.deepEqual(await list({ code, token: '' }, { code }, { code: 'ZZZZ', token }), { games: [], gone: [code, code, 'ZZZZ'] });
+    assert.deepEqual(await list(), { games: [], gone: [] });
+    assert.equal((await fetch(`${s.url}/api/saved`)).status, 404, 'saved games are not listed to strangers');
     assert.deepEqual(await (await fetch(`${s.url}/api/rooms/ZZZZ`, { headers: { 'x-forwarded-for': '203.0.113.3' } })).json(), { error: 'No room with code ZZZZ: check the code.' });
 
     await s.post('/api/rooms', {}, a);
