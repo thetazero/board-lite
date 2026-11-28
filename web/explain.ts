@@ -1,7 +1,7 @@
 // The TV lobby's explanation of the game, looping while people join: a round
 // played on the TV's own board (board3d.ts), with the phone's cards, the
-// kingdoms as they're voted on, and the fight's own stage. Without WebGL it
-// plays on the flat map and the flat cut-paper fight.
+// kingdoms as they're voted on, and the fight's own stage. Where 3D isn't
+// supported it plays on the flat map and the flat cut-paper fight.
 // What it says and when is in explain-steps.ts.
 
 import type { DragonView, HexView, PublicState, Rulebook } from '../src/state.ts';
@@ -48,7 +48,7 @@ export interface Explainer { title: (html: string) => void }
 
 // Plays in `el` until it's taken off the page. `title` is its first scene,
 // drawn by the lobby (it shows who has joined).
-export function explain(el: HTMLElement, title: string, board: Board3D | null, stage3d: { FightStage: typeof FightStage; portraits: typeof portraits } | null): Explainer {
+export function explain(el: HTMLElement, title: string, board: Board3D | null, loading: Promise<{ FightStage: typeof FightStage; portraits: typeof portraits } | null>): Explainer {
   el.innerHTML = `<div class="xboard"></div><div class="xfight"></div><div class="xtitle">${title}</div><div class="xshow"></div>
     <ol class="xphases">${ROUND.map((p) => `<li>${p}</li>`).join('')}</ol><p class="xtext"></p>`;
   const part = (c: string) => el.querySelector<HTMLElement>(`.${c}`)!;
@@ -56,6 +56,7 @@ export function explain(el: HTMLElement, title: string, board: Board3D | null, s
   if (board) boardBox.append(board.el);
   let book: Rulebook | null = null;
   let timers: number[] = [];
+  let stage3d: Awaited<typeof loading> | undefined; // undefined until it has loaded, null where 3D isn't supported
   const pics = new Map<string, string>();
 
   function put(n: number) {
@@ -117,7 +118,7 @@ export function explain(el: HTMLElement, title: string, board: Board3D | null, s
       const unit = (n: string) => n.toLowerCase().replace(/[^a-z]+/g, '_');
       const hps = ELEMENTS.map((e) => book!.dragons.find((d) => d.base && d.element === e)!.stages[2].hp);
       const label = { w: 0, h: 0 };
-      let hit: (from: string, to: string, falls: boolean) => void;
+      let hit = (_from: string, _to: string, _falls: boolean) => {};
       if (stage3d) {
         const stage = new stage3d.FightStage(t.key,
           ELEMENTS.map((element, i) => ({ key: `d${i}`, fighter: { dragon: { element, stage: 3 } }, maxHp: hps[i], label })),
@@ -127,7 +128,7 @@ export function explain(el: HTMLElement, title: string, board: Board3D | null, s
         fightBox.append(box);
         stage.mount(box);
         hit = (from, to, falls) => { stage.strike(from); stage.hit(to); if (falls) stage.fall(to); };
-      } else {
+      } else if (stage3d === null) {
         fightBox.innerHTML = `${backdrop(t.key)}<div class="xflat"><div>${ELEMENTS.map((e, i) => `<span data-f="d${i}">${dragonFigure(e)}</span>`).join('')}</div><div>${t.units.map((u, i) => `<span data-f="u${i}">${unitFigure(unit(u.name))}</span>`).join('')}</div></div>`;
         hit = (_, to, falls) => { if (falls) fightBox.querySelector(`[data-f="${to}"]`)!.classList.add('down'); };
       }
@@ -180,7 +181,10 @@ export function explain(el: HTMLElement, title: string, board: Board3D | null, s
   }
   play(0);
   const keys = Object.keys(PORTRAITS);
-  const drawn = stage3d?.portraits(keys.map((k) => PORTRAITS[k]), 420, 336).then((urls) => keys.forEach((k, i) => urls[i] && pics.set(k, urls[i]))).catch(() => {});
+  const drawn = loading.then((m) => {
+    stage3d = m;
+    return m?.portraits(keys.map((k) => PORTRAITS[k]), 420, 336);
+  }).then((urls) => keys.forEach((k, i) => urls?.[i] && pics.set(k, urls[i]))).catch(() => {});
   const fetchBook = (): Promise<Rulebook> => fetch('/api/rulebook', { signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
   const loaded = keepTrying(fetchBook, () => el.isConnected).then((b) => { book = b; });
   // For screenshots: a step as it ends (or after `n` of what happens in it), held.

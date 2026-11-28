@@ -17,6 +17,7 @@ import { foeStack, kingdomCard, lootLine, pointsLeader, pointsLine, voterTag } f
 import { TITLE_READ_MS, TITLE_TOAST_MS, TitleNews, type TitleChange } from './titles.ts';
 import { ART_DEFS, tableScene, towerToken, winnerScene } from './art.ts';
 import { backdrop, burst, crown, dragonFigure, unitFigure } from './arena.ts';
+import { keepTrying } from './retry.ts';
 import type { Board3D, Fighter } from './board3d.ts';
 import { qrSvg } from './qr.ts';
 import { explain, type Explainer } from './explain.ts';
@@ -46,18 +47,27 @@ let savedGames: SavedGame[] = []; // the server's saved games, offered in a new 
 // The 3D board lives across re-renders; without WebGL the TV falls back to the flat map.
 let board3d: Board3D | null | undefined;
 let Board3DClass: typeof Board3D | null = null; // loaded only on a real TV: three.js is the heaviest thing on the page
-// The fight's stage and figures, folded from the board's models (board3d.ts);
-// null without WebGL, when the fight is drawn in flat paper (arena.ts).
-let fight3d: typeof import('./board3d.ts') | null = null;
-async function load3d(): Promise<typeof import('./board3d.ts') | null> {
+// The fight's stage, folded from the board's models (board3d.ts): undefined
+// until three.js is in (a load that fails is tried again), null where the
+// browser can't run it. Only there is the fight drawn in flat paper (arena.ts):
+// a fight that starts before three.js is in gets its fighters once it is (#492).
+type Stage3D = typeof import('./board3d.ts');
+function can3d(): boolean {
   try {
-    const m = await import('./board3d.ts');
-    return m.Board3D.supported() ? m : null;
-  } catch (e) {
-    console.error('No 3D board:', e);
-    return null;
+    return HTMLScriptElement.supports?.('importmap') === true && !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
   }
 }
+let fight3d: Stage3D | null | undefined = can3d() ? undefined : null;
+const load3d = async (): Promise<Stage3D> => await import('./board3d.ts');
+const first3d: Promise<Stage3D | null> = fight3d === null ? Promise.resolve(null) : load3d();
+const loaded3d = first3d.catch((e) => {
+  console.error('No 3D yet:', e);
+  return keepTrying(load3d, () => true);
+});
+// (`folded` on the body says it has settled, either way.)
+void loaded3d.then((m) => { fight3d = m; document.body.classList.add('folded'); });
 const remote = new URLSearchParams(location.search).has('remote');
 
 const notice = (kind: 'loading' | 'noroom', html: string) => (app.innerHTML = `<div class="${kind}"><h1 class="title">board-lite</h1>${html}</div>`);
@@ -69,16 +79,12 @@ async function boot() {
     // Inside a phone: watch the room, never make one.
     document.body.classList.add('remote');
     board3d = null;
-    // It shows the TV's fights, so it folds their figures too: three.js
-    // loads behind the table, never holding it up (a fight before it's in is
-    // drawn flat).
-    // (`folded` on the body says it has settled, either way.)
-    void load3d().then((m) => { fight3d = m; document.body.classList.add('folded'); });
+    // It shows the TV's fights: three.js loads behind the table, never
+    // holding it up.
     return watch(code, null, onSnapshot, (ok) => document.body.classList.toggle('offline', !ok));
   }
   // If three.js can't load, the TV still runs, on the flat map.
-  fight3d = await load3d();
-  Board3DClass = fight3d?.Board3D ?? null;
+  Board3DClass = (await first3d.catch(() => null))?.Board3D ?? null;
   const asked = code;
   if (asked) notice('loading', `<p>Opening room ${esc(asked)}…</p>`);
   const room = await openRoom(asked, localStorage.getItem(`tv:${asked}`) ?? '', (ok) => document.body.classList.toggle('offline', !ok));
@@ -246,7 +252,7 @@ function renderLobby() {
     else {
       app.innerHTML = '<div class="lobby new"><div class="hero explain"></div><div class="under"></div></div>';
       under = app.querySelector<HTMLElement>('.under')!;
-      explainer = explain(app.querySelector<HTMLElement>('.explain')!, scene, theBoard(), fight3d);
+      explainer = explain(app.querySelector<HTMLElement>('.explain')!, scene, theBoard(), loaded3d);
     }
     under.innerHTML = `${main}${saved}`;
   }
@@ -952,12 +958,12 @@ function battle(g: PublicState, place: string, head: string, dragons: DragonView
   const fig = (key: string, size: number, art: string, name: string, hp: number, max: number, cls: string, pc?: string, order?: number) =>
     `<div class="fig ${cls}" ${key} style="--s:${size.toFixed(2)}${pc ? `;--pc:${pc}` : ''}${order !== undefined ? `;order:${order}` : ''}">
       <span class="fig-crown">${crown()}</span>${hpBar(hp, max)}<span class="fig-body">${art}</span><b class="fig-name">${esc(name)}</b></div>`;
-  // Without WebGL, each figure is a flat paper cut-out (arena.ts), laid out
-  // here; with it, the figures are the board's own origami models standing
+  // Where 3D isn't supported, each figure is a flat paper cut-out (arena.ts),
+  // laid out here; everywhere else, the figures are the board's own origami models standing
   // in the place, in one live scene (board3d.ts, FightStage), and this page
   // draws only their bars, names and hits over them. `aspect` is a cut-out's
   // width over its height.
-  const live = fight3d;
+  const live = fight3d !== null;
   const art = (_f: Fighter, _facing: 1 | -1, flat: () => string): { html: string; aspect: number } => ({ html: live ? '' : flat(), aspect: 1.25 });
   const unitKey = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '_');
   const left = dragons.map((d) => ({ d, max: d.maxHp, ...art({ dragon: { element: d.element, stage: d.stage } }, 1, () => dragonFigure(d.element)) }));
@@ -1048,21 +1054,33 @@ function battle(g: PublicState, place: string, head: string, dragons: DragonView
       const flat = el.querySelector<HTMLElement>('.battle:not(.live)');
       if (flat) flat.style.bottom = `${Math.max(parseFloat(getComputedStyle(flat).bottom) || 0, under)}px`;
     }
-    const stage = live ? new live.FightStage(place,
-      dragons.map((d) => ({ key: `d${d.id}`, fighter: { dragon: { element: d.element, stage: d.stage } }, maxHp: d.maxHp, label: label(`d${d.id}`) })),
-      units.map((u, i) => ({ key: `u${i}`, fighter: u.d ? { dragon: { element: u.d.element, stage: u.d.stage } } : { foe: unitKey(u.name) }, maxHp: u.max, label: label(`u${i}`) })),
-      shape < 1, safe) : null;
-    if (stage) {
+    const battle = el.querySelector<HTMLElement>('.battle')!, stagebox = el.querySelector<HTMLElement>('.stagebox');
+    let stage: InstanceType<Stage3D['FightStage']> | null = null;
+    const stand = (m: Stage3D | null) => {
+      if (!m || !stagebox?.isConnected) return; // not while the fight is up
+      try {
+        stage = new m.FightStage(place,
+          dragons.map((d) => ({ key: `d${d.id}`, fighter: { dragon: { element: d.element, stage: d.stage } }, maxHp: d.maxHp, label: label(`d${d.id}`) })),
+          units.map((u, i) => ({ key: `u${i}`, fighter: u.d ? { dragon: { element: u.d.element, stage: u.d.stage } } : { foe: unitKey(u.name) }, maxHp: u.max, label: label(`u${i}`) })),
+          shape < 1, safe);
+      } catch (e) { // no WebGL context to be had just now: the coin, the rounds and the outcome still play
+        console.error('No fight stage:', e);
+        return;
+      }
       stage.onLayout = () => {
         for (const key of hp.keys()) {
-          const a = stage.anchor(key), f = box(key);
+          const a = stage!.anchor(key), f = box(key);
           if (!a || !f) continue;
           f.style.cssText += `;left:${a.x0}px;top:${a.y0}px;width:${a.x1 - a.x0}px;height:${a.y1 - a.y0}px;--foot:${a.foot - a.y0}px`;
         }
+        battle.classList.add('staged'); // the bars, names and hits have somewhere to be
       };
-      stage.mount(el.querySelector<HTMLElement>('.stagebox')!);
-    }
-    const battle = el.querySelector<HTMLElement>('.battle')!;
+      stage.mount(stagebox);
+      // In partway through the fight: whoever has fallen so far is down.
+      for (const [key, [now]] of hp) if (now <= 0) stage.fall(key);
+    };
+    if (fight3d) stand(fight3d);
+    else if (live) void loaded3d.then(stand);
     hits.forEach((h, n) => setTimeout(() => {
       el.querySelector('.cround')!.textContent = String(h.round);
       const [from, to] = h.by === 'dragon' ? [`d${h.d}`, `u${h.u}`] : [`u${h.u}`, `d${h.d}`];
@@ -1077,7 +1095,7 @@ function battle(g: PublicState, place: string, head: string, dragons: DragonView
       stage?.strike(from);
       stage?.hit(to);
       if (now <= 0) stage?.fall(to);
-      if (a && t) {
+      if (a && t && (stage || !live)) {
         // The bolt: from the attacker to the target, in the attacker's
         // colour. The last one fades out under the new one, never just blinks off.
         battle.querySelectorAll('.beam:not(.gone)').forEach((b) => fade(b));

@@ -2017,7 +2017,7 @@ export class Board3D {
   static supported(): boolean {
     try {
       const c = document.createElement('canvas');
-      return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+      return !!c.getContext('webgl2'); // three.js has no WebGL 1
     } catch {
       return false;
     }

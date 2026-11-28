@@ -3,8 +3,8 @@
 // over, with the two sides drawn as paper figures facing each other at their
 // size. tv.ts plays the fight on it. With WebGL it's a live scene of the
 // board's own origami models standing in the place (board3d.ts,
-// FightStage); this file is the flat cut-paper art drawn instead where
-// there's no WebGL, and the crown and burst laid over either.
+// FightStage); this file is the flat cut-paper art drawn instead only
+// where the browser can't run that (never while it loads), and the crown and burst laid over either.
 
 import { ELEMENT_COLORS } from './common.ts';
 import { iconShapes } from './icons.ts';
