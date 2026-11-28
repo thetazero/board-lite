@@ -924,6 +924,28 @@ export const SCENES: Scene[] = [
     shots: () => [{ file: 'phone-raid-watch-3p', caption: 'Phone, while the TV replays a fight: everyone watches, and the next decision waits', client: 'phone', seat: 1, live: true, screen: true, waitMs: 600 }],
   },
   {
+    // The round's last raid: the next production grows these Young dragons
+    // before the replay, which draws them as they fought (#586).
+    name: 'raid-grown-3p',
+    players: 3,
+    seed: 1,
+    until: (g) => g.round === 3 && g.phase === 'action',
+    setup: (g) => {
+      const [a, b] = turnOrder(g);
+      for (const p of g.players.keys()) arm(g, p, p === a || p === b ? [2, 2, 2] : [0]);
+      toVote(g);
+      vote(g, byPower(g)[0]);
+      toChoice(g);
+      for (const d of g.dragons) if (d.stage) d.growth = DRAGONS[d.key].growthTime - 1;
+      for (const pl of g.players) Object.assign(pl, { hand: [], resources: { ...pl.resources, livestock: 20 } });
+      // The first holds one back.
+      apply(g, a, { do: 'fight', dragons: g.raid!.sent[a].slice(1) });
+    },
+    live: bots(raidOver),
+    liveEnd: (g) => g.round === 4,
+    shots: () => [{ file: 'tv-raid-grown-3p', caption: 'TV: a fight replayed after the next production grew its dragons: each is drawn Young, as it fought, held-back ones too', client: 'tv', live: true, waitFor: '#overlay .fightscene', waitMs: 2300 }],
+  },
+  {
     // A fight one raider held back from: they're shown beside it.
     name: 'raid-held-4p',
     players: 4,

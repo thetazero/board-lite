@@ -802,7 +802,30 @@ test('the fight event lists who held back which dragons, so a replay needs no ol
   apply(g, 0, { do: 'fight', dragons: ['d1'] }); apply(g, 1, { do: 'hold' });
   const fight = g.log.findLast((e) => e.ev?.k === 'fight')!.ev!;
   assert.ok(fight.k === 'fight');
-  assert.deepEqual(fight.held, [{ p: 0, ds: ['d2'] }, { p: 1, ds: ['d3'] }]);
+  assert.deepEqual(fight.held, [{ p: 0, ds: ['d2'], stages: [3] }, { p: 1, ds: ['d3'], stages: [3] }]);
+});
+
+test('the fight event carries each dragon\'s stage as it fought, whatever production then grows it to (#586)', () => {
+  const g = newGame(2, 3);
+  hatchAll(g);
+  keepAll(g);
+  while (g.phase === 'action') apply(g, g.turn, { do: 'end' });
+  const growth = DRAGONS.ice_whelp.growthTime - 1;
+  g.dragons = [
+    { id: 'd1', owner: 0, key: 'fire_whelp', stage: 3, growth: 0, damage: 0 },
+    { id: 'd2', owner: 1, key: 'ice_whelp', stage: 2, growth, damage: 0 },
+    { id: 'd3', owner: 1, key: 'ice_whelp', stage: 2, growth, damage: 0 },
+  ];
+  for (const pl of g.players) { pl.hand = []; pl.resources.livestock = 20; }
+  apply(g, 0, { do: 'vote', target: g.raid!.candidates[0] }); apply(g, 1, { do: 'vote', target: g.raid!.candidates[0] });
+  const round = g.round;
+  apply(g, 0, { do: 'fight' }); apply(g, 1, { do: 'fight', dragons: ['d2'] });
+  assert.equal(g.round, round + 1, 'the next production is in the same move');
+  assert.equal(g.dragons.find((d) => d.id === 'd3')!.stage, 3);
+  const fight = g.log.findLast((e) => e.ev?.k === 'fight')!.ev!;
+  assert.ok(fight.k === 'fight');
+  assert.deepEqual(fight.stages, [3, 2]);
+  assert.deepEqual(fight.held, [{ p: 1, ds: ['d3'], stages: [2] }]);
 });
 
 test('a knocked-out dragon cannot fight until a fed production heals it, then fights hurt', () => {
