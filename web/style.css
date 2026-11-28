@@ -1033,9 +1033,16 @@ body.phone.hand-below.has-hand.hand-tucked { padding-bottom: 3.6em; }
 .askrow { display: flex; align-items: center; justify-content: space-between; gap: .6em; margin-top: .3em; }
 .askrow .ask { margin: 0; }
 button.allpick, button.allpick.on { flex: none; white-space: nowrap; display: flex; align-items: center; gap: .5em; padding: .3em .9em; background: none; box-shadow: none; color: var(--paper); font-weight: 600; }
+/* Choosing the dragon a card is played on: the screen never scrolls, only the list of dragons, so Play and Cancel stay put under it. */
+body.phone:has(.dosepick) { height: 100dvh; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; }
+body:has(.dosepick) #app, body:has(.dosepick) .screen:has(.dosepick), .pbody:has(> .dosepick), .dosepick { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dosepick { gap: .5em; }
+.dosepick .ask { color: var(--paper); }
+.doselist { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .4em; padding-bottom: .3em; }
+.doselist > div { flex: none; }
+.dosepick > .row { flex: none; margin-top: auto; }
 .choose { display: flex; flex-direction: column; gap: .3em; }
 .choose .row { justify-content: center; }
-.choose .dragon { flex: 1 1 100%; }
 
 .dragon em { font-style: normal; color: var(--warn); font-weight: 800; }
 .big-note { font-size: 1.2em; text-align: center; padding: 1.2em .5em; margin: 0; }
@@ -1237,6 +1244,7 @@ button.danger { background: var(--grain), #c0392b; color: #fff; --text: #fff; }
 body.table-on .tableview { visibility: visible; opacity: 1; transition: opacity .3s; }
 body.table-on { overflow: hidden; }
 body.table-on .talkbar { z-index: 36; }
+@media not all and (orientation: landscape) and (max-height: 600px) { body.has-table .zoom { padding-bottom: 3.6em; } } /* an open card's arrows clear the You / Table switch (sideways, they're beside the card) */
 body.has-table .talkbar > .latest { padding-right: 9.5em; }
 .viewswitch { position: fixed; right: .5em; bottom: .45em; z-index: 37; display: flex; border-radius: 99px; box-shadow: 0 .14em 0 var(--paper-edge), .05em .28em .12em #0b081a55; }
 .viewswitch button { font: inherit; font-weight: 800; padding: .45em .85em; margin: 0; box-shadow: none; transform: none; border-radius: 0; }

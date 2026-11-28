@@ -47,6 +47,8 @@ let picking: {
 let hunting: { hex: string; chosen: Set<string>; perch?: boolean } | null = null;
 // The dragons ticked to fight in this raid, before Fight is tapped (null: all of them).
 let fightDraft: string[] | null = null;
+// Playing a card on one of your dragons: the card, and the dragon tapped for it, before Play is tapped.
+let dosing: { card: string; dragon?: string } | null = null;
 let openCard: string | null = null;
 let openDragon: string | null = null; // one of your dragons tapped open: its card
 let selected = new Set<string>(); // discard picks
@@ -281,6 +283,7 @@ function onSnapshot(s: Snapshot) {
   if (key(prev) !== key(s)) {
     picking = null;
     hunting = null;
+    dosing = null;
     fightDraft = null;
     selected = new Set();
     openCard = null;
@@ -812,8 +815,15 @@ function render() {
   if (!me.myTurn || g.phase !== 'action') endAsk = null; // a turn that ends drops its confirm
   let body = '';
   // Choosing a hex or the dragons to send is a choice of its own: the hand steps aside for it.
-  const choosing = !!picking || !!(hunting && g.phase === 'action' && me.myTurn);
+  const dose = dosing && me.hand.find((c) => c.id === dosing!.card);
+  if (dosing && (!dose || dose.why)) {
+    // It can't be played any more (a trade took the gold, say): back to the card, which says why.
+    openCard = dosing.card;
+    dosing = null;
+  }
+  const choosing = !!picking || !!dosing || !!(hunting && g.phase === 'action' && me.myTurn);
   if (picking) body = hexPicker(g);
+  else if (dosing) body = dosePicker(g, me, dose!);
   else if (choosing) body = huntView(g, me);
   else if (g.phase === 'over') body = gameOver(g, me);
   else if (g.phase === 'discard') body = me.deciding ? discardView(me) : '';
@@ -824,12 +834,12 @@ function render() {
   // but each only once: a dragon the screen lists below (to send, or in the raid) isn't in the roost too.
   const listed = choosing && body ? me.raidReady
     : g.phase === 'raid' && g.raid?.step === 'choose' ? g.raid.sent[me.seat] : [];
-  const den = !picking && g.phase !== 'over' ? roost(g, me, new Set(listed)) : '';
-  const open = !picking ? me.hand.find((c) => c.id === openCard) : undefined;
-  const dragonOpen = !picking ? g.dragons.find((d) => d.id === openDragon && d.owner === me.seat) : undefined;
+  const den = !picking && !dosing && g.phase !== 'over' ? roost(g, me, new Set(listed)) : '';
+  const open = !picking && !dosing ? me.hand.find((c) => c.id === openCard) : undefined;
+  const dragonOpen = !picking && !dosing ? g.dragons.find((d) => d.id === openDragon && d.owner === me.seat) : undefined;
   const zoom = open ? cardZoom(open, me, me.myTurn && g.phase === 'action', g.phase === 'discard' && me.deciding) : dragonOpen ? dragonZoom(g, dragonOpen) : '';
   // Picking a hex is always on your turn: the ribbon saying so gives the map its room.
-  const key = picking ? `pick ${picking.title}` : choosing ? 'hunt' : g.phase === 'over' ? 'over'
+  const key = picking ? `pick ${picking.title}` : dosing ? `dose ${dosing.card}` : choosing ? 'hunt' : g.phase === 'over' ? 'over'
     : g.phase === 'raid' ? `raid ${g.round} ${g.raidsLeft} ${g.raid?.step}` : g.phase === 'action' ? `action ${me.myTurn}` : `${g.phase} ${me.deciding} ${me.choice.length > 0}`;
   // The hand is held along the bottom edge when its cards can be used: played on your
   // turn, discarded, offered in a trade. Otherwise (others' turns, the raid, keeping a
@@ -842,7 +852,7 @@ function render() {
   const dock = !choosing && g.phase !== 'over' ? handFan(me, playable, discarding, offering, tucked) : '';
   document.body.classList.toggle('has-hand', !!dock);
   document.body.classList.toggle('hand-tucked', !!dock && tucked && me.hand.length > 0);
-  morph(app, g.phase === 'over' && !picking ? screen(key, body) : `${header(g, me)}${screen(key, `${picking ? '' : status(g, me) + lastRound(g, me)}<main class="pbody">${den}${body}</main>`)}${dock}${zoom}${menu ? menuSheet() : bookTab ? bookSheet(bookTab) : ''}`);
+  morph(app, g.phase === 'over' && !picking ? screen(key, body) : `${header(g, me)}${screen(key, `${picking || dosing ? '' : status(g, me) + lastRound(g, me)}<main class="pbody">${den}${body}</main>`)}${dock}${zoom}${menu ? menuSheet() : bookTab ? bookSheet(bookTab) : ''}`);
   fitHand();
   fitMap(g);
   wire(g, me);
@@ -1007,8 +1017,24 @@ function dragonStats(key: string, element: string, d: { growth: number; targetin
   return `<div class="dstats">${rows}<div class="dgrow">Grows a stage every ${d.growth} round${d.growth === 1 ? '' : 's'} it's fed</div></div><p class="ctext">${esc(sentence)}</p>`;
 }
 
-// Your dragons a Growth Elixir can't go on until they're healed (#536).
-const tooHurt = (c: CardView, me: Me): string[] => (c.key !== 'growth_elixir' ? [] : snap!.game!.dragons.filter((d) => d.owner === me.seat && d.stage > 0 && d.stage < 3 && d.hp < d.maxHp).map((d) => d.id));
+// Why a card can't be played on one of your dragons, in the engine's words; null if it can.
+function cantDose(c: CardView, d: DragonView): string | null {
+  if (c.dragons.includes(d.id)) return null;
+  if (c.key === 'healing_potion') return `${d.id} isn't hurt.`;
+  return d.stage === 3 ? `${d.id} is already an adult.` : `${d.id} is hurt: heal it first.`;
+}
+
+// Choosing the dragon a card is played on: your dragons in a list that scrolls,
+// those it can go on first, the rest greyed with why, and Play and Cancel under
+// it, always on the screen (style.css).
+function dosePicker(g: PublicState, me: Me, c: CardView): string {
+  const mine = g.dragons.filter((d) => d.owner === me.seat).map((d) => ({ d, why: cantDose(c, d) }));
+  if (!mine.some((x) => x.d.id === dosing!.dragon && !x.why)) dosing!.dragon = undefined;
+  const rows = [...mine.filter((x) => !x.why), ...mine.filter((x) => x.why)]
+    .map(({ d, why }) => `<div data-key="dose ${d.id}">${dragonOption(d.id, why ? 'disabled' : `data-dose="${d.id}"`, undefined, why ? undefined : d.id === dosing!.dragon)}${whyLine(why)}</div>`).join('');
+  return `<section class="dosepick"><h3 class="ask">Choose a dragon for the ${esc(c.name)}</h3><div class="doselist">${rows}</div>
+    <div class="row big2"><button id="dosego" class="primary big" ${dosing!.dragon ? '' : 'disabled'}>${c.verb}</button><button id="doseoff" class="ghost big">Cancel</button></div></section>`;
+}
 
 // A card tapped open: full size, its rule text, and how to play it. The ✕ on
 // its corner closes it, for whoever doesn't know a tap outside does too.
@@ -1023,7 +1049,7 @@ function cardZoom(c: CardView, me: Me, playable: boolean, discarding = false): s
   // cost: its chips show that, the short ones marked).
   else if (c.why || !playable) actions = act(c.verb, '', c.why ?? `${c.verb} it on your turn.`);
   else if (c.needs === 'resource') actions = choose('Choose a resource to gain', RESOURCES.filter((r) => r !== 'gold').map((r) => `<button class="primary" data-play="${c.id}" data-resource="${r}" aria-label="Gain ${r}">Gain ${resIcon(r, 1.6)}</button>`));
-  else if (c.needs === 'dragon') actions = choose(`Choose a dragon for the ${esc(c.name)}`, [...c.dragons.map((id) => dragonOption(id, `data-play="${c.id}" data-on="${id}"`)), ...tooHurt(c, me).map((id) => dragonOption(id, 'disabled'))], whyLine(tooHurt(c, me).length ? 'Only a fully healed dragon grows: heal it first.' : null));
+  else if (c.needs === 'dragon') actions = act(c.verb, `data-dosewith="${c.id}"`);
   else if (c.needs === 'hex') actions = act(c.verb, `data-pickhex="${c.id}"`);
   else if (c.kind === 'building') actions = act(c.verb, `data-build="${c.id}"`);
   else actions = act(c.verb, `data-play="${c.id}"`);
@@ -1447,6 +1473,10 @@ function pullOut(id: string) {
   if ((g.phase === 'discard' && me.deciding) || tradeOpen(g, me)) return tapCard(g, me, id);
   const ready = !c.why;
   if (ready && c.needs === 'hex') return pickHexFor(c);
+  if (ready && c.needs === 'dragon') {
+    dosing = { card: id };
+    return render();
+  }
   if (ready && c.needs === 'none') return send({ do: c.kind === 'building' ? 'build' : 'play', card: c.id });
   openCard = id;
   render();
@@ -1686,9 +1716,30 @@ function wire(g: PublicState, me: Me) {
     openCard = null;
     render();
   });
-  bind('[data-play]', (el) => send({ do: 'play', card: el.dataset.play!, ...(el.dataset.resource && { resource: el.dataset.resource as Resource }), ...(el.dataset.on && { dragon: el.dataset.on }) }));
+  bind('[data-play]', (el) => send({ do: 'play', card: el.dataset.play!, ...(el.dataset.resource && { resource: el.dataset.resource as Resource }) }));
   bind('[data-build]', (el) => send({ do: 'build', card: el.dataset.build! }));
   bind('[data-pickhex]', (el) => pickHexFor(me.hand.find((x) => x.id === el.dataset.pickhex)!));
+  // The card stays open behind the choice, so Cancel goes back to it.
+  bind('[data-dosewith]', (el) => {
+    dosing = { card: el.dataset.dosewith! };
+    render();
+  });
+  bind('[data-dose]', (el) => {
+    if (dosing) dosing.dragon = el.dataset.dose!;
+    render();
+  });
+  on('dosego', () => {
+    if (!dosing?.dragon) return;
+    const cmd: Command = { do: 'play', card: dosing.card, dragon: dosing.dragon };
+    dosing = null;
+    openCard = null;
+    render();
+    send(cmd);
+  });
+  on('doseoff', () => {
+    dosing = null;
+    render();
+  });
   bind('[data-basic]', (el) => {
     const b = me.basics.find((x) => x.key === el.dataset.basic)!;
     if (b.onTower) return send({ do: 'build_basic', building: b.key });
