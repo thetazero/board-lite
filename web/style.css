@@ -658,7 +658,7 @@ body.recap-page { font-size: 16px; }
    root of its full health, times --k). --k is as big as lets the more crowded
    side fit across (--sl, --sr: the sums of their sizes) and the biggest
    figure (--mx) fit up. */
-.fightscene { position: fixed; inset: 0; overflow: hidden; color: var(--text); }
+.fightscene { position: fixed; inset: 0; overflow: hidden; color: var(--text); background: #140f2a; }
 .overlay > .fightscene.enter { animation: fadein .4s ease-out; }
 .fightscene .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The folded diorama (board3d.ts stageArt): cropped to the screen, its ground kept. */
@@ -1474,6 +1474,8 @@ body.tv.remote { font-size: 15px; overflow: auto; }
 .fightscene .stagebox { position: absolute; inset: 0; }
 .fightscene .stage3d { display: block; }
 .fightscene .battle.live { inset: 0; display: block; pointer-events: none; }
+/* Nothing to pin them to until the scene is in. */
+.fightscene .battle.live:not(.staged) { visibility: hidden; }
 .fightscene .battle.live .fig { position: absolute; display: block; min-width: 0; }
 .fightscene .battle.live .fig-body { position: absolute; inset: 0; transform: none; animation: none; }
 .fightscene .battle.live .fig-body::after { display: none; }
