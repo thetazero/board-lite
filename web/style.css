@@ -358,7 +358,7 @@ body.tv.pointing.playing #savegame { display: block; }
 .offers ul { list-style: none; padding: 0; }
 .offers li { margin: .15em 0; }
 
-/* The bottom corners: what happened and what was said, and the titles. */
+/* The bottom corners: what happened, and the titles. */
 .side .corner { background: var(--sheet); box-shadow: var(--lift); border-radius: 2px; padding: .3em .7em; font-size: clamp(15px, 1.15vw, 28px); flex: none; }
 .feedbox ul.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; max-height: 7.2em; overflow: hidden; }
 .feedbox li { padding: .05em 0; color: var(--muted); line-height: 1.45; }
@@ -367,10 +367,6 @@ body.tv.pointing.playing #savegame { display: block; }
 .feedbox li .evround { display: block; }
 .feedbox li .chip { margin-right: .15em; }
 .feedbox .feed li:last-child { color: var(--text); font-weight: 600; }
-.feedbox .said { color: var(--text); display: block; }
-/* A long message keeps who said it and ends in "…" instead of losing its top. */
-.feedbox .said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-.feedbox .said q { font-style: italic; }
 .corner.titles h3 { margin: 0 0 .1em; font-size: 1em; }
 .corner.titles ul { list-style: none; margin: 0; padding: 0; }
 /* Each title: its name on one line, everyone's count and what it takes under it. */
@@ -778,7 +774,6 @@ body.recap-page { font-size: 16px; }
 .tag { display: inline-flex; vertical-align: middle; font-size: .6em; }
 
 /* The log, drawn: a row of icons per thing that happened */
-/* What people said is a sentence, and wraps rather than running off the edge. */
 .evround { color: var(--muted); font-size: .8em; text-transform: uppercase; letter-spacing: .1em; border-top: 1px dashed var(--line); flex: 1; padding-top: .15em; }
 .arrow { color: var(--muted); margin: 0 .1em; }
 .no { color: var(--bad); font-weight: 800; }
@@ -1326,7 +1321,6 @@ body.tv.remote { font-size: 15px; overflow: auto; }
 .remote .pcard .doing { white-space: normal; }
 .remote .tvdragon b, .remote .tvdragon span { white-space: normal; flex-wrap: wrap; }
 .remote .feedbox ul.feed { max-height: none; }
-.remote .feedbox .said { display: block; -webkit-line-clamp: none; line-clamp: none; }
 /* the big moments, sized for a phone and scrolled if they don't fit */
 .remote .overlay { overflow-y: auto; align-items: flex-start; padding: .6em .5em 4.6em; }
 .remote .overlay > * { margin: auto 0; }

@@ -1347,7 +1347,7 @@ export const SCENES: Scene[] = [
       apply(g, a, { do: 'say', message: 'Only if you leave Knightsgate to me.' });
     },
     shots: (g) => [
-      { file: 'tv-names-6p', caption: 'TV (6 players): long names, two bots, one away, an offer and talk', client: 'tv', sizes: true },
+      { file: 'tv-names-6p', caption: 'TV (6 players): long names, two bots, one away and an offer', client: 'tv', sizes: true },
       { file: 'phone-names-6p', caption: 'Phone with a long name, on its turn', client: 'phone', seat: g!.turn, sizes: true },
       { file: 'phone-names-trade-6p', caption: 'Phone: the trade tab with long names', client: 'phone', seat: g!.turn, clicks: ['[data-tab=trade]'], sizes: true },
     ],
@@ -1623,7 +1623,7 @@ export const SCENES: Scene[] = [
     shots: (g) => {
       const t = g!.turn, a = (t + 1) % 4, b = (t + 2) % 4;
       return [
-        { file: 'tv-talk-4p', caption: 'TV: table talk (private messages stay off it)', client: 'tv', sizes: true },
+        { file: 'tv-talk-4p', caption: 'TV: table talk stays off it, in the log too', client: 'tv', sizes: true },
         { file: 'phone-talk-open-4p', caption: 'Phone: the talk sheet open, with a private message', client: 'phone', seat: t, clicks: ['.talkbar .latest'], sizes: true },
         {
           // Last: it adds to the talk. What was said before the page opened counts as heard.
@@ -1635,18 +1635,6 @@ export const SCENES: Scene[] = [
         },
       ];
     },
-  },
-  {
-    // A message near the 300-character limit (#133): the TV feed keeps who
-    // said it and ends it in "…", rather than cutting off its top.
-    name: 'talk-long-3p',
-    players: 3,
-    seed: 1,
-    until: (g) => g.round === 3 && g.phase === 'action',
-    setup: (g) => {
-      apply(g, (g.turn + 1) % 3, { do: 'say', message: 'I really need crystal for the dragon. '.repeat(7).trim() });
-    },
-    shots: () => [{ file: 'tv-talk-long-3p', caption: 'TV: a message near the length limit, cut short at its end', client: 'tv', sizes: true }],
   },
   {
     // Aggressive fauna (#66): beasts on the starting map, a cave bear sent onto
