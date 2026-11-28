@@ -1302,6 +1302,8 @@ body:has(.talkbar.open) .viewswitch { display: none; }
 /* The home page's saved games (games.ts): each opens on its own seat. */
 .phone .savedgames { padding: 0 1.2em 2em; }
 .phone .savedgames h3 { margin: 0 0 .5em; text-align: center; font-family: var(--serif); color: var(--accent); }
+.phone .savedgames ul + h3 { margin-top: 1.2em; }
+.phone .savedgames [data-all] { display: block; margin: .6em auto 0; }
 .phone .savedgames ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5em; }
 .savedgames li { min-width: 0; display: flex; align-items: center; gap: .4em; }
 .savedgames a.button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .1em; text-align: left; text-decoration: none; }

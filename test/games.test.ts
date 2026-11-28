@@ -2,7 +2,7 @@
 // own seat, and taken off its list without touching the table's.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { forgetGame, gameLink, gameRows, keepSeat, lastSeat, myGames, seatIn, type Store } from '../web/games.ts';
+import { forgetGame, gameLink, gameRows, keepRecap, keepSeat, lastSeat, myGames, myRecaps, recapRows, seatIn, type Store } from '../web/games.ts';
 
 function device(with_: Record<string, string> = {}): Store {
   const m = new Map(Object.entries(with_));
@@ -78,4 +78,29 @@ test('a row says the round and whether it is saved; removing says how to come ba
   const g = { code: 'AAAA', savedAt: null, round: 3, names: ['<Ada>', 'Bram'], tv: false };
   assert.match(gameRows([g], null, 'h'), /&lt;Ada&gt;, Bram.*Round 3, in progress/);
   assert.match(gameRows([g], 'AAAA', 'h'), /open <b class="url">h\/AAAA/);
+});
+
+test("a finished game's recap stays on this device's list, whether it saw the end or was away for it", async () => {
+  const d = device(), stranger = device();
+  keepRecap(d, 'aaaaaaaaaaaa');
+  keepRecap(d, 'aaaaaaaaaaaa');
+  keepSeat(d, 'BBBB', 'b1');
+  const row = (id: string, ended: string) => ({ id, ended, names: ['<Ada>', 'Bram'], winner: 1 });
+  const all = [row('aaaaaaaaaaaa', '2026-01-01T12:00:00Z'), row('bbbbbbbbbbbb', '2026-02-01T12:00:00Z')];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (_: string, init: { body: string }) => {
+    const b = JSON.parse(init.body) as { games?: unknown[]; recaps?: string[] };
+    return Response.json({ games: [], gone: b.games ? ['BBBB'] : [], over: b.games ? { BBBB: 'bbbbbbbbbbbb' } : {}, recaps: all.filter((r) => b.recaps?.includes(r.id)) });
+  }) as typeof fetch;
+  try {
+    assert.deepEqual(await myGames(d), []);
+    assert.equal(seatIn(d, 'BBBB'), null);
+    assert.deepEqual((await myRecaps(d)).map((r) => r.id), ['bbbbbbbbbbbb', 'aaaaaaaaaaaa'], 'newest first, each once');
+    all.pop();
+    assert.deepEqual((await myRecaps(d)).map((r) => r.id), ['aaaaaaaaaaaa'], 'one the server no longer has is not listed');
+    assert.deepEqual(await myRecaps(stranger), []);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.match(recapRows(all), /href="\/recap\/aaaaaaaaaaaa".*&lt;Ada&gt;, Bram.*Bram wins, /);
 });

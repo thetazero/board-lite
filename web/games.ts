@@ -1,9 +1,10 @@
 // The games this device is in, which is what the home page and a TV's new room
-// list as saved games: a server lists a game only to a device that holds one of
+// list as saved games, and the finished ones it was in, whose recaps the home
+// page lists: a server lists a game only to a device that holds one of
 // its seats, or was its TV (its token, which never leaves this browser but to
 // ask). No DOM here, so the tests can read it.
 
-import type { SavedGame } from '../src/state.ts';
+import type { RecapRow, SavedGame } from '../src/state.ts';
 import { esc, savedWhen } from './common.ts';
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
@@ -75,14 +76,47 @@ export async function myGames(store: Store, tvOnly = false): Promise<MyGame[]> {
   for (let i = 0; i < mine.length; i += ASK) {
     const some = mine.slice(i, i + ASK);
     const r = await fetch('/api/saved', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ games: some.map(({ code, token }) => ({ code, token })) }), signal: AbortSignal.timeout(5000) }).catch(() => null);
-    const said = r?.ok ? ((await r.json().catch(() => null)) as { games: SavedGame[]; gone: string[] } | null) : null;
+    const said = r?.ok ? ((await r.json().catch(() => null)) as { games: SavedGame[]; gone: string[]; over?: Record<string, string> } | null) : null;
     if (!said) continue;
     for (const g of said.games) found.push({ ...g, tv: some.find((h) => h.code === g.code)!.tv });
+    // A game that ended with this device away leaves its recap.
+    for (const h of some) if (said.over?.[h.code]) keepRecap(store, said.over[h.code]);
     // Over, or no longer this device's: never asked about again.
     for (const h of some) if (said.gone.includes(h.code) && (h.tv || seatIn(store, h.code) === h.token)) forgetGame(store, h);
   }
   return found.sort((a, b) => (b.savedAt ?? Infinity) - (a.savedAt ?? Infinity) || 0);
 }
+
+// The finished games' recaps, by id. The list is never asked to forget one: a
+// recap the server no longer has isn't listed.
+function recapIds(store: Store): string[] {
+  const ids = parse(store.getItem('recaps'));
+  return Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : [];
+}
+
+/** A game this device was in is over: its recap goes on the list. */
+export function keepRecap(store: Store, id: string) {
+  const ids = recapIds(store);
+  if (!ids.includes(id)) store.setItem('recaps', JSON.stringify([...ids, id]));
+}
+
+/** This device's finished games, the newest first. */
+export async function myRecaps(store: Store): Promise<RecapRow[]> {
+  const ids = recapIds(store);
+  const found: RecapRow[] = [];
+  for (let i = 0; i < ids.length; i += ASK) {
+    const r = await fetch('/api/saved', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ recaps: ids.slice(i, i + ASK) }), signal: AbortSignal.timeout(5000) }).catch(() => null);
+    const said = r?.ok ? ((await r.json().catch(() => null)) as { recaps?: RecapRow[] } | null) : null;
+    found.push(...(said?.recaps ?? []));
+  }
+  return found.sort((a, b) => Date.parse(b.ended) - Date.parse(a.ended));
+}
+
+const FEW = 3; // finished games listed before Show all
+
+/** The finished games' rows. */
+export const recapRows = (recaps: RecapRow[]): string => recaps.map((r) =>
+  `<li><a class="button" href="/recap/${esc(r.id)}"><b>${esc(r.names.join(', '))}</b><small>${esc(`${r.names[r.winner]} wins, ${new Date(r.ended).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`)}</small></a></li>`).join('');
 
 /** Where a game opens: on this device's seat, or as its TV. */
 export const gameLink = (g: { code: string; tv: boolean }): string => (g.tv ? `/tv?room=${g.code}` : `/${g.code}`);
@@ -96,9 +130,11 @@ export function gameRows(games: MyGame[], removing: string | null, host: string)
     : `<li><a class="button" href="${esc(gameLink(g))}"><b>${esc(g.names.join(', '))}</b><small>${esc(when(g))}</small></a><button class="x" data-remove-game="${esc(g.code)}" aria-label="Remove ${esc(g.names.join(', '))}" title="Remove">×</button></li>`).join('');
 }
 
-/** The saved games in `box`, drawn again as they're removed; nothing if there are none. */
+/** The saved games in `box`, drawn again as they're removed, then the finished ones; nothing if there are none. */
 export class GameList {
   games: MyGame[] = [];
+  recaps: RecapRow[] = [];
+  private all = false;
   private removing: string | null = null;
   private store: Store;
   private host: () => string;
@@ -108,12 +144,16 @@ export class GameList {
   }
   async load(tvOnly = false) {
     this.games = await myGames(this.store, tvOnly);
+    // After the games: asking about those finds the ones that ended. A TV's lobby lists only games to continue.
+    this.recaps = tvOnly ? [] : await myRecaps(this.store);
+    this.all = false;
     this.removing = null;
   }
   draw(box: HTMLElement | null) {
     if (!box) return;
     const top = box.querySelector('ul')?.scrollTop ?? 0;
-    box.innerHTML = this.games.length ? `<h3>Saved games</h3><ul>${gameRows(this.games, this.removing, this.host())}</ul>` : '';
+    box.innerHTML = (this.games.length ? `<h3>Saved games</h3><ul>${gameRows(this.games, this.removing, this.host())}</ul>` : '')
+      + (this.recaps.length ? `<h3>Finished games</h3><ul>${recapRows(this.all ? this.recaps : this.recaps.slice(0, FEW))}</ul>${this.all || this.recaps.length <= FEW ? '' : '<button class="ghost" data-all>Show all</button>'}` : '');
     const ul = box.querySelector('ul');
     if (ul) ul.scrollTop = top;
     const ask = (code: string | null) => {
@@ -121,6 +161,10 @@ export class GameList {
       this.draw(box);
     };
     box.querySelectorAll<HTMLElement>('[data-remove-game]').forEach((b) => (b.onclick = () => ask(b.dataset.removeGame!)));
+    box.querySelectorAll<HTMLElement>('[data-all]').forEach((b) => (b.onclick = () => {
+      this.all = true;
+      this.draw(box);
+    }));
     box.querySelectorAll<HTMLElement>('[data-keep]').forEach((b) => (b.onclick = () => ask(null)));
     box.querySelectorAll<HTMLElement>('[data-forget]').forEach((b) => (b.onclick = () => {
       const g = this.games.find((x) => x.code === b.dataset.forget);

@@ -13,7 +13,7 @@ import {
 } from './common.ts';
 import { doesParts, changeParts, tapHint, type Does } from './does.ts';
 import { foeStack, kingdomCard, lootLine, pointsLeader, pointsLine, voterTag } from './kingdom.ts';
-import { GameList, forgetSeat, keepSeat, lastSeat, seatIn } from './games.ts';
+import { GameList, forgetSeat, keepRecap, keepSeat, lastSeat, seatIn } from './games.ts';
 import { qrSvg } from './qr.ts';
 import { morph } from './morph.ts';
 import { askKey, PhoneView, type View } from './view.ts';
@@ -130,7 +130,7 @@ async function renderJoin(err = '', typed?: { code: string; name: string }, news
   if (lobby?.started) return renderSeats(lobby, err, name, news);
   const known = !!lobby; // the room is there: no code to type
   err ||= room.error ?? ''; // a link to a room that isn't there says so right away
-  // With no room yet, the games this device is in are offered too: each opens on its own seat.
+  // With no room yet, the games this device is in are offered too, each on its own seat, and the recaps of the finished ones.
   if (!known) await myList.load();
   app.innerHTML = `
     <div class="joinpage${known ? '' : ' home'}">
@@ -150,7 +150,7 @@ async function renderJoin(err = '', typed?: { code: string; name: string }, news
           <button id="notv" class="quiet" type="button">Play with no TV</button>
         </div>`}
       </form>
-      ${known || !myList.games.length ? '' : '<div class="savedgames" id="mygames"></div>'}
+      ${known || !(myList.games.length || myList.recaps.length) ? '' : '<div class="savedgames" id="mygames"></div>'}
     </div><div id="joinbook"></div>`;
   myList.draw(document.getElementById('mygames'));
   wireJoin();
@@ -286,6 +286,7 @@ function onSnapshot(s: Snapshot) {
   }
   if (s.seat < 0) return leaveToJoin('Someone else has your seat now.');
   if (!s.you) return leaveToJoin('You are not in this game.');
+  if (s.recap) keepRecap(localStorage, s.recap);
   if (s.lobby.saved) return renderSaved();
   table.snapshot(code, s);
   noteOffers(s.game, s.seat);

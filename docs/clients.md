@@ -73,6 +73,8 @@ Games saved before the log existed still load and play; their old entries just h
 
 When the game ends in front of the TV, it plays a short summary (about half a minute): the points race drawn a round at a time, with its turning points (titles taken, great beasts slain, kingdoms that score points and the strongest kingdom yet to fall), then everyone's dragon power and production over the game, then where everyone's points came from. **Skip** jumps to the final scores. They come with a QR code to the game's **recap page** (`/recap/<id>`), the same story to keep or share on a phone; **Watch again** plays the summary again. The phones say to watch the TV, and don't show the winner or the standings, until the TV shows the final scores. If the TV reloads it goes straight to them; if it closes, the phones go on 20 seconds later; and however the TV fares, they wait 75 seconds at most.
 
+To find a recap later, open the home page: **Finished games**, under **Saved games**, lists the games this phone was in and the ones this screen was the TV of, the newest first; tapping one opens its recap. A device away when the game ended still lists it: it asks with its seat's or the TV's token, which the server knows while the room's files last. The list is in that browser alone, so another device opens the recap's link instead. A TV's new room lists only saved games.
+
 The recap is one file, `~/.cache/board-lite/recaps/<id>.json` (built by `src/recap.ts` when the game ends), so its link still opens after the table starts a new game and the old room is gone. The page (`web/recap.html`) draws everything from that file: to put recaps on a website later, host the page and the files, and point the TV's QR code there.
 
 ## Playing with no TV
