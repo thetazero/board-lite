@@ -3297,7 +3297,8 @@ function skyBolt(x: number, y: number, z: number, s: number): THREE.Mesh {
   return part(sheet([[0, 0, 0], [-0.4, -1.1, 0], [-0.1, -1.05, 0], [-0.5, -2.3, 0], [0.3, -0.9, 0], [0, -0.95, 0], [0.3, 0, 0]], [[0, 1, 5], [1, 2, 5], [5, 2, 4], [2, 3, 4], [0, 5, 6]]), BOLT, { at: [x, y, z], scale: s, two: true, glow: 1, crease: false });
 }
 
-interface Place { sky: [string, string]; ground: string; build: (g: THREE.Group) => void; sun?: [number, number, string]; shore?: number }
+// `ground` null: the place builds what the fighters stand on itself.
+interface Place { sky: [string, string]; ground: string | null; build: (g: THREE.Group) => void; sun?: [number, number, string]; shore?: number }
 const SEA_PAPER = mix(TERRAIN_COLORS.ocean, '#e6eef2', 0.2);
 function seaBand(g: THREE.Group, z0: number, color = SEA_PAPER) {
   const sea = part(new THREE.PlaneGeometry(80, 40).rotateX(-Math.PI / 2), color, { at: [0, 0.06, z0 - 20], crease: false });
@@ -3305,6 +3306,29 @@ function seaBand(g: THREE.Group, z0: number, color = SEA_PAPER) {
   g.add(sea);
   const r = rng(`sea${z0}`);
   for (let i = 0; i < 26; i++) g.add(placed(waveCrests(r), -14 + r() * 28, z0 - 1 - r() * 14, 2.2, 0, 0.06));
+}
+
+// Open sea all round (#608): one sheet of the board's water, under the
+// fighters and out past every edge of the screen, crests all over it.
+function openSea(g: THREE.Group) {
+  const sea = part(seaGeometry(200), SEA_PAPER, { at: [0, -0.01, 0], crease: false });
+  sea.material = SEA_MAT ??= waterPaper(SEA_PAPER, false);
+  sea.castShadow = false;
+  g.add(sea);
+  const r = rng('open sea');
+  const crests = new THREE.Group();
+  for (let x = -54; x <= 54; x += 6) {
+    for (let z = -66; z <= 24; z += 6) crests.add(placed(waveCrests(r), x + r() * 4, z + r() * 4, 1.6));
+  }
+  g.add(bake(crests));
+}
+
+// A place, whole: its ground and what stands on it.
+function buildPlace(key: string, p: Place): THREE.Group {
+  const world = new THREE.Group();
+  if (p.ground) world.add(groundSheet(p.ground, key, p.shore));
+  p.build(world);
+  return world;
 }
 
 const PLACES: Record<string, Place> = {
@@ -3431,7 +3455,7 @@ const PLACES: Record<string, Place> = {
     },
   },
   harbor: { sky: ['#7fc4d6', '#e3f2ec'], ground: '#d9c68e', shore: -6, build: (g) => { seaBand(g, -6, mix(TERRAIN_COLORS.harbor, '#e6eef2', 0.2)); g.add(placed(paperLighthouse(), -6, -9, 3), rock(2, 0.8, STONE, [-6, 0, -9])); } },
-  ocean: { sky: ['#3f6f96', '#a6cbe0'], ground: SEA_PAPER, shore: 2, build: (g) => seaBand(g, 2) },
+  ocean: { sky: ['#3f6f96', '#a6cbe0'], ground: null, build: openSea },
 };
 
 
@@ -3517,10 +3541,7 @@ export class FightStage {
 
     const p = PLACES[place] ?? PLACES.desert;
     this.scene.background = skyTexture(p.sky[0], p.sky[1]);
-    const world = new THREE.Group();
-    world.add(groundSheet(p.ground, place, p.shore));
-    p.build(world);
-    this.scene.add(world);
+    this.scene.add(buildPlace(place, p));
     if (p.sun) {
       const [x, y, c] = p.sun;
       this.scene.add(part(cyl(1.6, 1.6, 0.05, 8), c, { at: [x, y, -30], rot: [Math.PI / 2, 0, 0], glow: 1, crease: false }));
@@ -3871,11 +3892,7 @@ export function modelsForTest(hexes: Portrait[]): Record<string, () => THREE.Obj
   for (const n of [1, 2, 3]) for (const built of [false, true]) out[`bonus token ${n}${built ? ' built' : ''}`] = () => bonusToken(n, built, !built);
   for (const p of hexes) out[`hex ${JSON.stringify(p)}`] = () => portraitScene(p);
   for (const [k, place] of Object.entries(PLACES)) {
-    out[`place ${k}`] = () => {
-      const world = group(groundSheet(place.ground, k, place.shore));
-      place.build(world);
-      return world;
-    };
+    out[`place ${k}`] = () => buildPlace(k, place);
   }
   for (const e of Object.keys(ELEMENT_COLORS)) out[`fighting dragon ${e}`] = () => fightingDragon(e);
   for (const [k, make] of Object.entries(DEFENDERS)) out[`defender ${k}`] = make;
