@@ -1492,7 +1492,7 @@ export const SCENES: Scene[] = [
       return [
         { ...me, file: 'phone-dose-card', caption: 'Phone: Growth Elixir tapped open, with many dragons', clicks: [card('c900')] },
         { ...me, file: 'phone-dose-elixir', caption: 'Phone: choosing the dragon for the Growth Elixir, one tapped', clicks: [card('c900'), '[data-dosewith]', '[data-dose]'] },
-        { ...me, file: 'phone-dose-elixir-end', caption: "Phone: the list scrolled to its end: the dragons that can't be picked, and why", clicks: [card('c900'), '[data-dosewith]'], run: list },
+        { ...me, file: 'phone-dose-elixir-end', caption: "Phone: the list scrolled to its end: the dragons that can't be picked, greyed", clicks: [card('c900'), '[data-dosewith]'], run: list },
         { ...me, file: 'phone-dose-potion', caption: 'Phone: choosing the dragon for the Healing Potion', clicks: [card('c901'), '[data-dosewith]'] },
       ];
     },

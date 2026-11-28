@@ -1017,21 +1017,14 @@ function dragonStats(key: string, element: string, d: { growth: number; targetin
   return `<div class="dstats">${rows}<div class="dgrow">Grows a stage every ${d.growth} round${d.growth === 1 ? '' : 's'} it's fed</div></div><p class="ctext">${esc(sentence)}</p>`;
 }
 
-// Why a card can't be played on one of your dragons, in the engine's words; null if it can.
-function cantDose(c: CardView, d: DragonView): string | null {
-  if (c.dragons.includes(d.id)) return null;
-  if (c.key === 'healing_potion') return `${d.id} isn't hurt.`;
-  return d.stage === 3 ? `${d.id} is already an adult.` : `${d.id} is hurt: heal it first.`;
-}
-
 // Choosing the dragon a card is played on: your dragons in a list that scrolls,
-// those it can go on first, the rest greyed with why, and Play and Cancel under
+// those it can go on first, the rest greyed, and Play and Cancel under
 // it, always on the screen (style.css).
 function dosePicker(g: PublicState, me: Me, c: CardView): string {
-  const mine = g.dragons.filter((d) => d.owner === me.seat).map((d) => ({ d, why: cantDose(c, d) }));
-  if (!mine.some((x) => x.d.id === dosing!.dragon && !x.why)) dosing!.dragon = undefined;
-  const rows = [...mine.filter((x) => !x.why), ...mine.filter((x) => x.why)]
-    .map(({ d, why }) => `<div data-key="dose ${d.id}">${dragonOption(d.id, why ? 'disabled' : `data-dose="${d.id}"`, undefined, why ? undefined : d.id === dosing!.dragon)}${whyLine(why)}</div>`).join('');
+  if (!c.dragons.includes(dosing!.dragon ?? '')) dosing!.dragon = undefined;
+  const rest = g.dragons.filter((d) => d.owner === me.seat && !c.dragons.includes(d.id)).map((d) => d.id);
+  const rows = [...c.dragons.map((id) => dragonOption(id, `data-key="dose ${id}" data-dose="${id}"`, undefined, id === dosing!.dragon)),
+    ...rest.map((id) => dragonOption(id, `data-key="dose ${id}" disabled`))].join('');
   return `<section class="dosepick"><h3 class="ask">Choose a dragon for the ${esc(c.name)}</h3><div class="doselist">${rows}</div>
     <div class="row big2"><button id="dosego" class="primary big" ${dosing!.dragon ? '' : 'disabled'}>${c.verb}</button><button id="doseoff" class="ghost big">Cancel</button></div></section>`;
 }

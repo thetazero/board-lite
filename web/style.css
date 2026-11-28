@@ -1039,7 +1039,7 @@ body:has(.dosepick) #app, body:has(.dosepick) .screen:has(.dosepick), .pbody:has
 .dosepick { gap: .5em; }
 .dosepick .ask { color: var(--paper); }
 .doselist { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .4em; padding-bottom: .3em; }
-.doselist > div { flex: none; }
+.doselist > .dragon { flex: none; }
 .dosepick > .row { flex: none; margin-top: auto; }
 .choose { display: flex; flex-direction: column; gap: .3em; }
 .choose .row { justify-content: center; }
