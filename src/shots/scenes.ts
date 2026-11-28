@@ -1395,8 +1395,8 @@ export const SCENES: Scene[] = [
         { ...me, file: 'phone-hand-slide', caption: 'Phone: a thumb on the hand, the card under it raised to read', press: { on: card(id('healing_potion')), dx: 15 } },
         { ...me, file: 'phone-hand-pull', caption: 'Phone: a card dragged up out of the hand: letting go plays it', press: { on: card(id('monument')), dy: -160 } },
         { ...me, file: 'phone-zoom-hoard', caption: 'Phone: Secret Hoard tapped open (kept, not played)', clicks: [card(id('secret_hoard'))] },
-        { ...me, file: 'phone-zoom-elixir', caption: 'Phone: Growth Elixir, choosing the dragon', clicks: [card(id('growth_elixir'))] },
-        { ...me, file: 'phone-zoom-potion', caption: 'Phone: Healing Potion, choosing the hurt dragon', clicks: [card(id('healing_potion'))] },
+        { ...me, file: 'phone-zoom-elixir', caption: 'Phone: Growth Elixir tapped open', clicks: [card(id('growth_elixir'))] },
+        { ...me, file: 'phone-zoom-potion', caption: 'Phone: Healing Potion, choosing the hurt dragon', clicks: [card(id('healing_potion')), '[data-dosewith]'] },
         { ...me, file: 'phone-zoom-dragon', caption: 'Phone: a dragon in the roost tapped open (its card, its stage marked)', clicks: ['.roost [data-dragon]'] },
         { ...me, file: 'phone-zoom-monument', caption: 'Phone: Monument tapped open', clicks: [card(id('monument'))] },
         { ...me, file: 'phone-zoom-upgrade', caption: 'Phone: an upgrade card tapped open', clicks: [card(id('workshop'))] },
@@ -1470,6 +1470,30 @@ export const SCENES: Scene[] = [
       return [
         ...blockedReasons(g!, g!.turn).filter((b) => b.key !== 'secret_hoard').map((b) => ({ ...me, file: `phone-blocked-${b.key}`, caption: `Phone: a card that can't be played (${b.key})`, clicks: [card(b.id)] })),
         { ...me, file: 'phone-cant-afford', caption: "Phone: a card you can't afford yet", clicks: [card(poor.id)] },
+      ];
+    },
+  },
+  {
+    // Growth Elixir and Healing Potion with more dragons than a screen shows, some that can't be picked (#602).
+    name: 'dose-2p',
+    players: 2,
+    seed: 1,
+    until: (g) => g.round === 3 && g.phase === 'action',
+    setup: (g) => {
+      arm(g, g.turn, [2, 2, 2, 1, 1, 0, 2, 1, 3, 3]);
+      const mine = g.dragons.filter((d) => d.owner === g.turn);
+      mine[6].damage = mine[7].damage = mine[8].damage = 2;
+      giveHand(g, g.turn, ['growth_elixir', 'healing_potion']);
+      g.players[g.turn].resources.gold = 9;
+    },
+    shots: (g) => {
+      const me = { client: 'phone' as const, seat: g!.turn, sizes: true };
+      const list = "document.querySelector('.doselist').scrollTop = 1e4";
+      return [
+        { ...me, file: 'phone-dose-card', caption: 'Phone: Growth Elixir tapped open, with many dragons', clicks: [card('c900')] },
+        { ...me, file: 'phone-dose-elixir', caption: 'Phone: choosing the dragon for the Growth Elixir, one tapped', clicks: [card('c900'), '[data-dosewith]', '[data-dose]'] },
+        { ...me, file: 'phone-dose-elixir-end', caption: "Phone: the list scrolled to its end: the dragons that can't be picked, greyed", clicks: [card('c900'), '[data-dosewith]'], run: list },
+        { ...me, file: 'phone-dose-potion', caption: 'Phone: choosing the dragon for the Healing Potion', clicks: [card('c901'), '[data-dosewith]'] },
       ];
     },
   },
