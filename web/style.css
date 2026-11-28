@@ -547,7 +547,10 @@ body.recap-page { font-size: 16px; }
 /* the final standings, TV and phone */
 .standings { list-style: none; padding: 0; text-align: left; }
 .standings li { display: grid; grid-template-columns: 2.6em 1fr auto 3.2em; align-items: center; gap: .5em; padding: .2em .5em; border-radius: 8px; }
-.standings li.won { background: var(--grain), linear-gradient(175deg, #ffe18a 0 50%, #f3c64a 50%); font-size: 1.15em; box-shadow: 0 .1em 0 #a8801c; }
+.standings li.won { background: var(--grain), linear-gradient(175deg, #ffe18a 0 50%, #f3c64a 50%); box-shadow: 0 .1em 0 #a8801c; }
+/* Larger text in each cell, not the row: the columns are in em, and every row's line up. */
+.standings li.won > * { font-size: 1.15em; }
+.standings li.won > small { font-size: calc(1.15em / 1.2); }
 .standings li.you { outline: 2px solid var(--line); }
 .standings .place { color: var(--muted); font-weight: 700; }
 .standings li.won .place { color: var(--ink); }
