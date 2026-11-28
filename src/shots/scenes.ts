@@ -25,7 +25,7 @@ export interface Shot {
   seat?: number; // phone: whose phone; none means a phone that hasn't joined
   path?: string | ((room: Room) => string); // a phone that hasn't joined: the address it opens (default: the room's, /CODE); TV: opens this instead of the room (/tv makes a new room)
   remember?: string; // a phone that hasn't joined: the name it remembers from an earlier game
-  holds?: 'seat' | 'tv'; // the browser remembers the room: its first seat, or that it was its TV
+  holds?: 'seat' | 'tv' | 'recaps'; // the browser remembers the room: its first seat, that it was its TV, or (a finished game) its recap and some older ones
   fill?: { code?: string; name?: string }; // the join form: typed in, then Join tapped
   guest?: boolean; // TV: a second screen opened on the room's address, without the room's host token
   tailscale?: boolean; // TV: the machine also has a Tailscale address
@@ -1230,6 +1230,9 @@ export const SCENES: Scene[] = [
       { file: 'tv-recap-growth-4p', caption: "TV, at the end: everyone's dragon power and production over the game", client: 'tv', run: summaryAt(-2), waitFor: '[data-step="growth"]', hold: true },
       { file: 'tv-recap-points-4p', caption: "TV, at the end: where everyone's points came from", client: 'tv', run: summaryAt(-1), waitFor: '[data-step="points"]', hold: true },
       { file: 'phone-recap-page', caption: "The recap page the TV's QR code opens", client: 'phone', path: (room) => `/recap/${room.recapId}`, waitFor: '.recap-page .sheet' },
+      { file: 'phone-home-recaps', caption: 'Phone: the home page lists the finished games this phone was in', client: 'phone', path: '/', holds: 'recaps', waitFor: '.savedgames', sizes: true },
+      { file: 'phone-home-recaps-all', caption: 'Phone: Show all, the finished games in full', client: 'phone', path: '/', holds: 'recaps', waitFor: '.savedgames', clicks: ['[data-all]'] },
+      { file: 'home-tv-recaps', caption: 'A big screen: the home page lists the finished games this screen was the TV of', client: 'phone', window: [1920, 1080], path: '/', holds: 'recaps', waitFor: '.savedgames' },
       { file: 'phone-game-over-winner', caption: 'Phone: the winner', client: 'phone', seat: g!.winner!, sizes: true },
       { file: 'phone-game-over-loser', caption: 'Phone: everyone else', client: 'phone', seat: (g!.winner! + 1) % 4 },
       { file: 'phone-join-another', caption: 'Phone: after "Join another game", back at the join form', client: 'phone', seat: (g!.winner! + 1) % 4, clicks: ['#newgame'], waitFor: '#join' },

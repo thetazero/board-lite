@@ -201,6 +201,18 @@ async function launchChrome(): Promise<{ proc: ChildProcess; cdp: Cdp; gone: Pro
 
 // ---------- a browser tab ----------
 
+// A finished game's recap, and four of earlier games, as a device that played them all remembers them.
+function oldRecaps(id: string): string[] {
+  const dir = join(CACHE, 'recaps');
+  const r = JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'));
+  return [id, ...[1, 4, 9, 30].map((days, i) => {
+    const old = createHash('sha256').update(`${id}:${days}`).digest('hex').slice(0, 12);
+    const names = [...r.names.slice(i), ...r.names.slice(0, i)];
+    writeFileSync(join(dir, `${old}.json`), JSON.stringify({ ...r, id: old, names, ended: new Date(FROZEN_NOW - days * 24 * 60 * 60 * 1000).toISOString() }));
+    return old;
+  })];
+}
+
 // Runs before every page's own scripts: a frozen clock (the 3D board's too),
 // no animations, a fresh phone (no remembered seat; a seat comes in the address).
 const PAGE_SETUP = `
@@ -548,6 +560,7 @@ async function main() {
               if (shot.remember) storage.name = shot.remember;
             }
             if (shot.holds === 'seat') storage.seat = JSON.stringify({ code, token: room.seats[0].token });
+            if (shot.holds === 'recaps') storage.recaps = JSON.stringify(oldRecaps(room.recapId));
             if (shot.holds === 'tv') storage[`tv:${code}`] = room.hostToken;
             const screenGone = shot.screen ? room.connect(null) : null;
             await tab.load(url, device, { storage, loading: shot.loading });

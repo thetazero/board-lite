@@ -239,6 +239,14 @@ export interface SavedGame {
   names: string[]; // everyone at the table, in seat order
 }
 
+/** A finished game a device was in, as it lists it (POST /api/saved). */
+export interface RecapRow {
+  id: string;
+  ended: string; // ISO date and time
+  names: string[]; // everyone at the table, in seat order
+  winner: number; // their seat
+}
+
 export interface Snapshot {
   lobby: Lobby;
   seat: number; // the viewer's seat, -1 for the TV

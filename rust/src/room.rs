@@ -126,8 +126,9 @@ fn under_way(g: &Game, seats: impl Iterator<Item = (Kind, bool)>) -> bool {
 }
 /// A game in the list of a device that asks about it.
 pub enum Listed {
-    Gone, // it's over, or not the device's
-    Lobby,
+    Gone,         // not the device's, or every player quit
+    Wait,         // a lobby, or a game whose recap isn't saved yet: nothing to list now
+    Over(String), // its recap's id
     Game(Value),
 }
 /// The game file: the game, and the taps already done, saved in one write so that
@@ -172,6 +173,10 @@ fn random<const N: usize>() -> [u8; N] {
 }
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
+}
+/// The id of the recap of the room whose TV has this token.
+fn recap_id(host: &str) -> String {
+    hex(&Sha256::digest(format!("recap:{host}")))[..12].to_string()
 }
 fn token() -> String {
     hex(&random::<12>())
@@ -479,7 +484,7 @@ impl Room {
                 }
             }
         }
-        let recap_id = place.opts.recap_id.clone().unwrap_or_else(|| hex(&Sha256::digest(format!("recap:{host}")))[..12].to_string());
+        let recap_id = place.opts.recap_id.clone().unwrap_or_else(|| recap_id(&host));
         let room = Arc::new_cyclic(|me| Room { code: code.into(), file, host, recap_id, home: place.home, recaps: place.recaps.clone(), opts: place.opts.clone(), changes: watch::Sender::new(0), inner: Mutex::new(i), me: me.clone() });
         {
             let i = &mut *lock(&room.inner);
@@ -505,12 +510,27 @@ impl Room {
         if tok != self.host && !i.seats.iter().any(|s| s.kind == Kind::Player && s.token == tok) {
             return Listed::Gone;
         }
-        let Some(g) = &i.game else { return Listed::Lobby };
-        if g.phase == Phase::Over || i.abandoned() {
+        let Some(g) = &i.game else { return Listed::Wait };
+        if g.phase == Phase::Over {
+            return if i.recapped { Listed::Over(self.recap_id.clone()) } else { Listed::Wait };
+        }
+        if i.abandoned() {
             return Listed::Gone;
         }
         let names: Vec<&str> = i.seats.iter().map(|s| s.name.as_str()).collect();
         Listed::Game(json!({"code": self.code, "savedAt": i.saved_at, "round": g.round, "names": names}))
+    }
+    /// The same for a room no longer hosted, whose files are still there.
+    pub fn listed_later(place: &Place, code: &str, tok: &str) -> Listed {
+        if code.len() != 4 || !code.bytes().all(|b| b.is_ascii_uppercase()) {
+            return Listed::Gone;
+        }
+        let Some(s) = read_saved(&place.rooms.join(format!("{code}.seats.json"))) else { return Listed::Gone };
+        if tok != s.host_token && !s.seats.iter().any(|x| x.kind == Kind::Player && x.token == tok) {
+            return Listed::Gone;
+        }
+        let id = recap_id(&s.host_token);
+        if place.recaps.join(format!("{id}.json")).exists() { Listed::Over(id) } else { Listed::Gone }
     }
     /// Whether anyone is in it: what the terminal lists at the start.
     pub fn in_use(&self) -> bool {

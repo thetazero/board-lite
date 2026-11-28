@@ -19,7 +19,7 @@ import { ART_DEFS, tableScene, towerToken, winnerScene } from './art.ts';
 import { backdrop, burst, crown, dragonFigure, unitFigure } from './arena.ts';
 import { keepTrying } from './retry.ts';
 import type { Board3D, Fighter } from './board3d.ts';
-import { GameList } from './games.ts';
+import { GameList, keepRecap } from './games.ts';
 import { qrSvg } from './qr.ts';
 import { explain, type Explainer } from './explain.ts';
 import { nextTip, TIP_MS, TIPS } from './tips.ts';
@@ -110,6 +110,7 @@ function onSnapshot(s: Snapshot, stream: boolean) {
   const first = !snap?.game && !!s.game && scenes.seen < 0;
   if (snap?.game && s.game) seatNews(snap, s);
   snap = s;
+  if (isHost && s.recap) keepRecap(localStorage, s.recap);
   names = s.lobby.seats.map((x) => x.name);
   document.body.classList.toggle('playing', isHost && !!s.game && !s.lobby.seating && !s.lobby.saved && s.game.phase !== 'over');
   // Before the game, while a game file hosted again takes its seats, and

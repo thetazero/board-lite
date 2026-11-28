@@ -616,21 +616,28 @@ impl Server {
         }
         Ok(ok(json!({})))
     }
-    // Which of a device's games can be continued, and which are over or not its own.
+    // Which of a device's games can be continued, and which are over (each with its recap) or not its own;
+    // and, of the recaps it remembers, what its list says of those still here.
     // A game is told only to whoever holds one of its tokens, and a wrong token gets
     // what a wrong code does: asking finds no one's games.
     fn saved(&self, b: &Map<String, Value>) -> Value {
-        let (mut games, mut gone) = (vec![], vec![]);
+        let (mut games, mut gone, mut over) = (vec![], vec![], Map::new());
         for asked in b.get("games").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object).take(MAX_ASKED) {
             let (code, tok) = (str_of(asked, "code"), str_of(asked, "token"));
             let room = lock(&self.rooms).get(code).cloned();
-            match room.map_or(Listed::Gone, |r| r.listed(tok)) {
+            match room.map_or_else(|| Room::listed_later(&self.place, code, tok), |r| r.listed(tok)) {
                 Listed::Gone => gone.push(code),
-                Listed::Lobby => {}
+                Listed::Wait => {}
+                Listed::Over(id) => {
+                    gone.push(code);
+                    over.insert(code.into(), id.into());
+                }
                 Listed::Game(v) => games.push(v),
             }
         }
-        json!({"games": games, "gone": gone})
+        let ids = b.get("recaps").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).take(MAX_ASKED);
+        let recaps: Vec<Value> = ids.filter_map(|id| self.recap_row(id)).collect();
+        json!({"games": games, "gone": gone, "over": over, "recaps": recaps})
     }
     // Continuing a saved game at home brings back the Claude players who were
     // at it: each of their runners starts again with --resume. Only runners on
@@ -649,9 +656,15 @@ impl Server {
             }
         }
     }
+    fn recap_text(&self, id: &str) -> Option<Vec<u8>> {
+        if is_recap_id(id) { std::fs::read(self.place.recaps.join(format!("{id}.json"))).ok() } else { None }
+    }
+    fn recap_row(&self, id: &str) -> Option<Value> {
+        let r: Value = serde_json::from_slice(&self.recap_text(id)?).ok()?;
+        Some(json!({"id": id, "ended": r["ended"], "names": r["names"], "winner": r["standings"][0]["p"]}))
+    }
     fn recap(&self, id: &str) -> Answer {
-        let text = if is_recap_id(id) { std::fs::read(self.place.recaps.join(format!("{id}.json"))).ok() } else { None };
-        match text {
+        match self.recap_text(id) {
             Some(t) => answer(StatusCode::OK, "application/json", "no-cache", Body::Whole(Some(t.into()))),
             None => wrong(StatusCode::NOT_FOUND, "No recap with that link."),
         }

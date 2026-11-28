@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -78,12 +78,22 @@ test("the server keeps a finished game's recap and serves it after the room is g
     const page = await fetch(`${base}/recap/${id}`);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /recap\.ts/);
+    // Only a device that was in the game is told of its recap; the list's line of one is told by its id.
+    const ask = (b: object) => fetch(`${base}/api/saved`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((x) => x.json());
+    const games = [{ code: room.code, token: room.hostToken }];
+    assert.deepEqual((await ask({ games })).over, { [room.code]: id });
+    assert.deepEqual(await ask({ games: [{ code: room.code, token: 'nobody' }] }), { games: [], gone: [room.code], over: {}, recaps: [] });
+    assert.deepEqual((await ask({ recaps: [id, '000000000000', '../../x'] })).recaps, [{ id, ended: r.ended, names: r.names, winner: g.winner }]);
     // A new game at the table: the old room is gone, its recap stays.
     room.close();
     rooms.clear();
     assert.equal((await fetch(`${base}/api/recaps/${id}`)).status, 200);
     assert.equal((await fetch(`${base}/api/recaps/000000000000`)).status, 404);
     assert.equal((await fetch(`${base}/api/recaps/..%2F..%2Fx`)).status, 404);
+    // Nor does a device away at the end miss it, while the room's files last.
+    writeFileSync(join(dir, `${room.code}.seats.json`), readFileSync(join(dir, 'RCAP.seats.json')));
+    assert.deepEqual((await ask({ games })).over, { [room.code]: id });
+    assert.deepEqual((await ask({ games: [{ code: room.code, token: 'nobody' }, { code: '../R', token: room.hostToken }] })).over, {});
     // The same room hosted again (a restart) keeps the same recap.
     assert.equal(new Room(room.code, { file, dir }).recapId, id);
   } finally {
