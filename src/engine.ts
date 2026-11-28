@@ -121,9 +121,9 @@ export type GameEvent =
   // and the rivals' dragons perched there. `units` are the defenders, the
   // beast first; a perched dragon's carries its id as `d`. `fauna` and `name`
   // are the beast's, or null and the first perched dragon's name.
-  // `hps`: each of `ds`'s health as the fight starts (as for `fight`).
+  // `hps` and `stages`: each of `ds`'s health and stage as the fight starts (as for `fight`), a perched dragon's `stage` too.
   // `first`: who won the coin flip and strikes first each combat round (absent in old saves: the dragons).
-  | { k: 'hunt'; p: number; hex: string; fauna: string | null; name: string; hp: number; ds: string[]; hps?: number[]; units: { name: string; hp: number; d?: string; el?: string }[]; first?: Side }
+  | { k: 'hunt'; p: number; hex: string; fauna: string | null; name: string; hp: number; ds: string[]; hps?: number[]; stages?: number[]; units: { name: string; hp: number; d?: string; el?: string; stage?: number }[]; first?: Side }
   | { k: 'cleared'; p: number; hex: string; fauna: string | null; name: string; won: boolean; fell?: true; gain: Bundle; points?: number; home?: string[] } // fell: the beast did, in a fight lost to the dragons perched with it; home: perched dragons driven off
   | { k: 'perch'; p: number; hex: string; ds: string[]; on: string; owner: number } // on: the building's type
   | { k: 'recall'; p: number; ds: string[] }
@@ -146,9 +146,11 @@ export type GameEvent =
   | { k: 'hold'; p: number; ds?: string[] } // holds back these dragons (absent in old saves: all of theirs)
   // `hps`: each of `ds`'s health as the fight starts, lined up with `ds`, so a
   // replay drawn after it starts a hurt dragon hurt. Saves from before it lack it.
+  // `stages`: each of `ds`'s stage, as `hps`: by the replay, production may have
+  // grown it (#586). Those held back have theirs. Absent in old saves.
   // `first`: who won the coin flip and strikes first each combat round (absent in old saves: the dragons).
   // `held`: who held back which dragons, so a replay needn't find the hold events in the log (absent in old saves).
-  | { k: 'fight'; ps: number[]; t: string; name: string; ds: string[]; hps?: number[]; units: { name: string; hp: number; el?: string }[]; first?: Side; held?: { p: number; ds: string[] }[] } // el: each defender's element (absent in old saves)
+  | { k: 'fight'; ps: number[]; t: string; name: string; ds: string[]; hps?: number[]; stages?: number[]; units: { name: string; hp: number; el?: string }[]; first?: Side; held?: { p: number; ds: string[]; stages?: number[] }[] } // el: each defender's element (absent in old saves)
   | { k: 'combat'; round: number; hits: Hit[] }
   | { k: 'raidEnd'; t: string; name: string; won: boolean; winners: number[]; shares: Bundle[]; power: number[]; points?: number; scorer?: number } // shares and power line up with winners; scorer took the kingdom's points
   | { k: 'noRaid'; why: 'unable' | 'nobody' | 'held' } // unable: no dragon was raid-ready; held: everyone held back; nobody: old saves (no one committed)

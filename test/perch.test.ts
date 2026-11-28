@@ -172,6 +172,8 @@ test("several players' dragons perch on one building, and they fight together", 
   apply(g, 0, { do: 'clear', hex: pasture, dragons: hunters.map((d) => d.id) });
   const hunt = g.log.findLast((e) => e.ev?.k === 'hunt')!.ev as Extract<Game['log'][number]['ev'], { k: 'hunt' }>;
   assert.deepEqual(hunt.units.map((u) => u.d), [a.id, b.id]);
+  assert.deepEqual(hunt.units.map((u) => u.stage), [1, 1]);
+  assert.deepEqual(hunt.stages, [3, 3, 3, 3]);
   assert.equal(hunt.fauna, null);
   const end = g.log.findLast((e) => e.ev?.k === 'cleared')!.ev as Extract<Game['log'][number]['ev'], { k: 'cleared' }>;
   assert.equal(end.won, true);

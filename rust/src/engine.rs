@@ -1131,7 +1131,7 @@ impl Game {
             }
             let text = if fight.is_empty() { format!("{} holds back.", pname(p)) } else { format!("{} holds back {}.", pname(p), ids(&held)) };
             self.log(text, ev! {"k": "hold", "p": p, "ds": held});
-            held_back.push(serde_json::json!({"p": p, "ds": held}));
+            held_back.push(serde_json::json!({"p": p, "ds": held, "stages": self.stages(&held)}));
         }
         if fighters.is_empty() {
             self.log("Everyone holds back. The raid is off.", ev! {"k": "noRaid", "why": "held"});
@@ -1146,7 +1146,7 @@ impl Game {
         let units: Vec<_> = b.units.iter().map(|u| serde_json::json!({"name": DATA.units[u.key.0].name, "hp": u.hp, "el": DATA.units[u.key.0].element})).collect();
         self.log(
             format!("{} {} {}. {}", and_list(&pnames(&fighters)), if fighters.len() == 1 { "attacks" } else { "attack" }, def.name, first.text("the defenders", true)),
-            ev! {"k": "fight", "ps": fighters, "t": target, "name": def.name, "ds": b.fighters, "hps": hps, "units": units, "first": first.key(), "held": held_back},
+            ev! {"k": "fight", "ps": fighters, "t": target, "name": def.name, "ds": b.fighters, "hps": hps, "stages": self.stages(&b.fighters), "units": units, "first": first.key(), "held": held_back},
         );
         let mut round = 1;
         while !self.raid_over(&b) {
@@ -1195,6 +1195,9 @@ impl Game {
 
     // ---------- fights ----------
 
+    fn stages(&self, ds: &[Id]) -> Vec<usize> {
+        ds.iter().map(|d| self.dragon(*d).stage).collect()
+    }
     fn coin_flip(&mut self) -> Side {
         if self.rng.roll(2) == 1 { Side::Dragons } else { Side::Defenders }
     }
@@ -1297,14 +1300,14 @@ impl Game {
             .map(|u| {
                 let x = self.foe(u);
                 match u.d {
-                    Some(d) => serde_json::json!({"name": x.name, "hp": u.hp, "d": d, "el": x.element}),
+                    Some(d) => serde_json::json!({"name": x.name, "hp": u.hp, "d": d, "el": x.element, "stage": self.dragon(d).stage}),
                     None => serde_json::json!({"name": x.name, "hp": u.hp, "el": x.element}),
                 }
             })
             .collect();
         self.log(
             format!("{} sends {} against {} at {k}. {}", pname(p), ids(ds), foes.join(" and "), first.text(&them, many)),
-            ev! {"k": "hunt", "p": p, "hex": k, "fauna": f, "name": name, "hp": b.units[0].hp, "ds": ds, "hps": hps, "units": shown, "first": first.key()},
+            ev! {"k": "hunt", "p": p, "hex": k, "fauna": f, "name": name, "hp": b.units[0].hp, "ds": ds, "hps": hps, "stages": self.stages(ds), "units": shown, "first": first.key()},
         );
         let mut round = 1;
         while !b.cleared() && !b.fighters.is_empty() {

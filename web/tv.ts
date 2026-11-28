@@ -822,6 +822,7 @@ function fitTend(el: HTMLElement) {
 // the player with the most power standing, then their points. Whoever held
 // back is shown in a corner, out of the fight but still in for the loot.
 type Combat = Extract<EventView['ev'], { k: 'combat' }>;
+type HuntUnit = Extract<EventView['ev'], { k: 'hunt' }>['units'][number];
 function fightBanner(g: PublicState, sc: Extract<Scene, { kind: 'fight' }>, fresh: EventView[]): Banner {
   const e = fresh[sc.at];
   const ev = e.ev as Extract<EventView['ev'], { k: 'fight' }>;
@@ -835,8 +836,8 @@ function fightBanner(g: PublicState, sc: Extract<Scene, { kind: 'fight' }>, fres
   // (#453), so no one is shown rather than the wrong players.
   const lockAt = g.log.findLastIndex((x) => x.i < e.i && x.ev?.k === 'locked');
   const ownLock = lockAt >= 0 && !g.log.slice(lockAt + 1).some((x) => x.i < e.i && (x.ev?.k === 'fight' || x.ev?.k === 'raidEnd' || x.ev?.k === 'noRaid'));
-  const held = ev.held ?? (!ownLock ? [] : g.log.slice(lockAt + 1).filter((x) => x.i < e.i).flatMap((x) => (x.ev?.k === 'hold' ? [{ p: x.ev.p, ds: x.ev.ds }] : [])));
-  const dragons = ev.ds.map((id) => g.dragons.find((d) => d.id === id)!).filter(Boolean);
+  const held: { p: number; ds?: string[]; stages?: number[] }[] = ev.held ?? (!ownLock ? [] : g.log.slice(lockAt + 1).filter((x) => x.i < e.i).flatMap((x) => (x.ev?.k === 'hold' ? [{ p: x.ev.p, ds: x.ev.ds }] : [])));
+  const dragons = asFought(g, ev.ds, ev.stages);
   // Their dragons: the ones the lock lists (in an old save, the ones they last committed).
   const lock = g.log[lockAt]?.ev as Extract<EventView['ev'], { k: 'locked' }> | undefined;
   const sentBy = (p: number): string[] => {
@@ -844,8 +845,8 @@ function fightBanner(g: PublicState, sc: Extract<Scene, { kind: 'fight' }>, fres
     const old = g.log.slice(0, lockAt + 1).findLast((x) => x.ev?.k === 'commit' && x.ev.p === p)?.ev as Extract<EventView['ev'], { k: 'commit' }> | undefined;
     return old?.ds ?? [];
   };
-  const back = held.map(({ p, ds: heldDs }) => {
-    const ds = (heldDs ?? sentBy(p)).map((id) => g.dragons.find((d) => d.id === id)).filter((d) => !!d).map((d) => dragonBadge(d!, 40)).join('');
+  const back = held.map(({ p, ds: heldDs, stages }) => {
+    const ds = asFought(g, heldDs ?? sentBy(p), stages).map((d) => dragonBadge(d, 40)).join('');
     return `<div class="heldback" style="--pc:${PLAYER_COLORS[p]}">${playerTag(p, names)} ${ds}<small>Holds back</small></div>`;
   }).join('');
   const scored = end?.won && end.scorer !== undefined && end.points ? { p: end.scorer, points: end.points } : null;
@@ -866,9 +867,9 @@ function huntBanner(g: PublicState, sc: Extract<Scene, { kind: 'hunt' }>, fresh:
   const ev = fresh[sc.at].ev as Extract<EventView['ev'], { k: 'hunt' }>;
   const rounds = sc.combat.map((j) => fresh[j].ev as Combat);
   const end = sc.end === null ? null : (fresh[sc.end].ev as Extract<EventView['ev'], { k: 'cleared' }>);
-  const dragons = ev.ds.map((id) => g.dragons.find((d) => d.id === id)!).filter(Boolean);
+  const dragons = asFought(g, ev.ds, ev.stages);
   const great = g.beasts.some((b) => b.key === ev.fauna);
-  const home = (end?.home ?? []).map((id) => g.dragons.find((d) => d.id === id)).filter((d) => !!d).map((d) => dragonBadge(d!, 40)).join('');
+  const home = asFought(g, end?.home ?? [], end?.home?.map((id) => ev.units?.find((u) => u.d === id)?.stage)).map((d) => dragonBadge(d, 40)).join('');
   const flown = home ? `<div class="spoils"><span>${home}<span class="arrow">➜</span>${HOME}</span></div>` : '';
   const The = ev.fauna ? `The ${esc(ev.name)}` : 'The perched dragons';
   const outcome = !end ? '' : end.fell ? `<h1>The ${esc(end.name)} <span class="ok">falls</span></h1><div class="spoils"><span>${playerTag(end.p, names)} ${gainChips(end.gain, 1.6)}</span></div><h1>The perched dragons <span class="no">hold</span></h1>${flown}`
@@ -878,9 +879,9 @@ function huntBanner(g: PublicState, sc: Extract<Scene, { kind: 'hunt' }>, fresh:
     : `<h1>The perched dragons <span class="ok">fall</span></h1>${flown}`;
   const head = `${playerTag(ev.p, names)} ${icon('raid', 1.2)} ${ev.fauna ? esc(ev.name) : 'Perched dragons'}`;
   // Saves from before perching carry one beast and no units.
-  const units = (ev.units ?? [{ name: ev.name, hp: ev.hp }]).map((u) => {
-    const d = u.d ? g.dragons.find((x) => x.id === u.d) : undefined;
-    return { name: d ? dragonLabel(d, g.dragons) : u.name, hp: u.hp, max: d?.maxHp ?? u.hp, d, el: (u as { el?: string }).el ?? d?.element };
+  const units = (ev.units ?? [{ name: ev.name, hp: ev.hp }]).map((u: HuntUnit) => {
+    const d = u.d ? asFought(g, [u.d], [u.stage])[0] : undefined;
+    return { name: d ? dragonLabel(d, g.dragons) : u.name, hp: u.hp, max: d?.maxHp ?? u.hp, d, el: u.el ?? d?.element };
   });
   const terrain = g.map.find((h) => h.k === ev.hex)?.terrain ?? 'desert';
   // One beast or perched dragon is named: "The Wolf strikes first".
@@ -893,6 +894,17 @@ function huntBanner(g: PublicState, sc: Extract<Scene, { kind: 'hunt' }>, fresh:
 // on the gold token the board then shows on each of the peak's hexes (#354).
 function peakBoon(n: number): string {
   return `<div class="boon"><span class="ptoken">+${n}</span><span>Each round, on and adjacent to its peak</span></div>`;
+}
+
+// Dragons at the stage they fought at: by the time their fight is drawn, the
+// next production may have grown them (#586). Saves from before the events
+// carried stages draw them as they are now.
+function asFought(g: PublicState, ds: string[], stages: (number | undefined)[] | undefined): DragonView[] {
+  return ds.flatMap((id, i) => {
+    const d = g.dragons.find((x) => x.id === id);
+    const stage = stages?.[i];
+    return d ? [stage ? { ...d, stage, maxHp: d.stages[stage - 1].hp } : d] : [];
+  });
 }
 
 // Each fighting dragon's health as its fight started, by id: drawn after the
