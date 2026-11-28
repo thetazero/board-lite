@@ -231,10 +231,10 @@ export interface Lobby {
   remote: boolean; // no TV: a phone made the room, and each phone shows the table itself
 }
 
-/** A saved game, as the TV's lobby and the phone's join form list it (GET /api/saved). */
+/** A game one of whose tokens a device holds, as it lists its saved games (POST /api/saved). */
 export interface SavedGame {
   code: string;
-  savedAt: number; // ms epoch
+  savedAt: number | null; // ms epoch; null: someone continued it, and it's in progress
   round: number;
   names: string[]; // everyone at the table, in seat order
 }

@@ -54,7 +54,9 @@ test('at home: addresses, strong bots, saved games, a game file hosted, and Clau
   assert.equal(lobby.seats[1].strong, true);
   assert.equal(lobby.file, join(dir, `${code}.json`));
   await s.api(`/api/rooms/${code}/start`, { token: hostToken });
-  assert.deepEqual(await s.api('/api/saved'), []);
+  const mine = { games: [{ code, token }, { code, token: 'wrong' }, { code: 'ZZZZ', token }] };
+  const before = await s.api('/api/saved', mine);
+  assert.deepEqual([before.games.map((g: any) => g.savedAt), before.gone], [[null], [code, 'ZZZZ']], 'in progress');
   // The strong bot keeps its card on its own.
   let st = await s.api(`/api/rooms/${code}/state?token=${token}`);
   for (let i = 0; i < 50 && st.game.waitingOn.includes(1); i++) {
@@ -66,7 +68,7 @@ test('at home: addresses, strong bots, saved games, a game file hosted, and Clau
   writeFileSync(join(dir, `${code}.claude.json`), JSON.stringify({ runners: [runner, join(tmp, 'gone')] }));
   await s.stop();
   s = await start();
-  const [saved] = await s.api('/api/saved');
+  const [saved] = (await s.api('/api/saved', mine)).games;
   assert.deepEqual([saved.code, saved.round, saved.names], [code, 1, ['Ada', 'Tick']]);
   await s.api(`/api/rooms/${code}/continue`, { token });
   for (let i = 0; i < 50 && !existsSync(join(tmp, 'started')); i++) await new Promise((r) => setTimeout(r, 50));

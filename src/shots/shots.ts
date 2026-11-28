@@ -547,6 +547,8 @@ async function main() {
               url = `${base}${(typeof shot.path === 'function' ? shot.path(room) : shot.path) ?? `/${code}`}?n=${n++}`;
               if (shot.remember) storage.name = shot.remember;
             }
+            if (shot.holds === 'seat') storage.seat = JSON.stringify({ code, token: room.seats[0].token });
+            if (shot.holds === 'tv') storage[`tv:${code}`] = room.hostToken;
             const screenGone = shot.screen ? room.connect(null) : null;
             await tab.load(url, device, { storage, loading: shot.loading });
             // A phone in a game with no TV: its table view has loaded (and so will see what happens next).

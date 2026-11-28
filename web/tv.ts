@@ -9,7 +9,7 @@
 
 import { openRoom } from './tvroom.ts';
 import { steady } from './taps.ts';
-import type { DragonView, EventView, PublicState, SavedGame, Snapshot, TargetView } from '../src/state.ts';
+import type { DragonView, EventView, PublicState, Snapshot, TargetView } from '../src/state.ts';
 import {
   ELEMENT_COLORS, PLAYER_COLORS, starterName, POINTS_TO_WIN, STAGE_LABEL, TERRAIN_COLORS, TERRAIN_NAMES, TITLE_ICON, buildingIcon, dieFace, dragonBadge, dragonChip, dragonLabel, dragonState, elemWords, esc, eventHtml, hungerTags, gainChips, netChips, hpBar, statTag, hpFill, powerTag, icon, iconText, openSeat, lastRoundHtml, mapSvg, pointsTrack, playerTag, post, resChips, savedWhen, resIcon, standingsHtml, tiebreakNote, watch, fadeAway,
 } from './common.ts';
@@ -19,6 +19,7 @@ import { ART_DEFS, tableScene, towerToken, winnerScene } from './art.ts';
 import { backdrop, burst, crown, dragonFigure, unitFigure } from './arena.ts';
 import { keepTrying } from './retry.ts';
 import type { Board3D, Fighter } from './board3d.ts';
+import { GameList } from './games.ts';
 import { qrSvg } from './qr.ts';
 import { explain, type Explainer } from './explain.ts';
 import { nextTip, TIP_MS, TIPS } from './tips.ts';
@@ -43,7 +44,7 @@ let snap: Snapshot | null = null;
 let names: string[] = [];
 // `origin`: a public website's one address
 let lan: { lan: string[]; tailscale: string[]; port: number; origin?: string } = { lan: [], tailscale: [], port: Number(location.port) || 80 };
-let savedGames: SavedGame[] = []; // the server's saved games, offered in a new room's lobby
+const myList = new GameList(localStorage, () => siteHost()); // the games this screen was the TV of, offered in a new room's lobby
 // The 3D board lives across re-renders; without WebGL the TV falls back to the flat map.
 let board3d: Board3D | null | undefined;
 let Board3DClass: typeof Board3D | null = null; // loaded only on a real TV: three.js is the heaviest thing on the page
@@ -97,7 +98,8 @@ async function boot() {
   if (isHost) localStorage.setItem(`tv:${code}`, hostToken);
   if (!asked) history.replaceState(null, '', `/tv?room=${code}`);
   lan = await fetch('/api/info').then((r) => r.json()).catch(() => lan);
-  savedGames = await fetch('/api/saved').then((r) => r.json()).catch(() => []);
+  await myList.load(true);
+  myList.games = myList.games.filter((g) => g.code !== code);
   // A room the server no longer has (forgotten after hours idle): open a new one.
   // As a TV: while it watches, the table plays with a TV.
   watch(code, null, onSnapshot, (ok) => document.body.classList.toggle('offline', !ok), () => location.replace('/tv'), sceneLog.page);
@@ -202,7 +204,7 @@ setInterval(() => {
 // game while people join (explain.ts); only what's under that is drawn again
 // as they do, so it plays on. A saved game waits here too,
 // with Continue in place of Start game, until someone continues it. A new
-// room offers the server's saved games.
+// room offers the games this screen was the TV of.
 // The 3D board, made when first shown: the explanation plays on the game's own.
 function theBoard(): Board3D | null {
   if (board3d === undefined) board3d = Board3DClass?.supported() ? new Board3DClass() : null;
@@ -246,7 +248,6 @@ function renderLobby() {
   if (snap!.game) {
     app.innerHTML = `<div class="lobby"><div class="hero">${scene}</div>${main}<p class="tipline"><b>Tip</b> <span id="tip">${esc(TIPS[tip])}</span></p></div>`;
   } else {
-    const saved = isHost ? savedList() : '';
     let under = app.querySelector<HTMLElement>('.lobby.new > .under');
     if (under && explainer) explainer.title(scene);
     else {
@@ -254,10 +255,20 @@ function renderLobby() {
       under = app.querySelector<HTMLElement>('.under')!;
       explainer = explain(app.querySelector<HTMLElement>('.explain')!, scene, theBoard(), loaded3d);
     }
-    under.innerHTML = `${main}${saved}`;
+    // The saved games stay in place: only what's above them is drawn again.
+    let list = under.querySelector<HTMLElement>(':scope > .savedgames');
+    list?.remove();
+    under.innerHTML = main;
+    if (isHost && myList.games.length) {
+      if (!list) {
+        list = document.createElement('div');
+        list.className = 'savedgames';
+        myList.draw(list);
+      }
+      under.append(list);
+    }
   }
   if (!isHost) return;
-  app.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => (b.onclick = () => location.assign(`/tv?room=${b.dataset.open}`)));
   $('bot').onclick = () => post(`/api/rooms/${code}/bot`, { token: hostToken }).catch(toast);
   if (!l.seating) $('start').onclick = () => post(`/api/rooms/${code}/start`, { token: hostToken }).catch(toast);
   app.querySelectorAll<HTMLElement>('[data-remove]').forEach((b) => (b.onclick = () => seatList.still && post(`/api/rooms/${code}/leave`, { token: hostToken, player: Number(b.dataset.remove) }).catch(toast)));
@@ -280,16 +291,8 @@ function joinBox(step: string): string {
         </div>`;
 }
 
-// The saved games a new room's TV can open instead (the newest few), along
-// the bottom in the tip's place: each opens on its own lobby, where the table
-// takes its seats and continues it.
-function savedList(): string {
-  const games = savedGames.filter((s) => s.code !== code).slice(0, 3);
-  if (!games.length) return '';
-  return `<div class="savedgames"><h3>Saved games</h3><ul>${games.map((s) => `<li><span class="who"><b>${esc(s.names.join(', '))}</b><small>Round ${s.round}, saved ${esc(savedWhen(s.savedAt))}</small></span><button data-open="${esc(s.code)}">Open</button></li>`).join('')}</ul></div>`;
-}
-
-// A saved game: who sat where, the join code for their phones, and Continue.
+// A saved game: who sat where, the join code for their phones, Continue, and
+// Home, where a new game or another saved one is a press away.
 function renderSaved() {
   const l = snap!.lobby;
   const g = snap!.game!;
@@ -303,12 +306,13 @@ function renderSaved() {
         <div class="table">
           <h2 class="seating">Game saved</h2>
           <ul class="seatcards">${seats}</ul>
-          ${isHost ? '<div class="lobby-actions"><button id="continue" class="primary">Continue</button></div>' : ''}
+          <div class="lobby-actions">${isHost ? '<button id="continue" class="primary">Continue</button>' : ''}<button id="home">Home</button></div>
           <p class="hint">Round ${g.round}, saved ${esc(savedWhen(l.saved!))}. ${isHost ? 'Continue' : 'Continue on a phone'} when everyone is back.</p>
         </div>
       </div>
       <p class="tipline"><b>Tip</b> <span id="tip">${esc(TIPS[tip])}</span></p>
     </div>`;
+  $('home').onclick = () => location.assign('/');
   if (isHost) $('continue').onclick = () => post(`/api/rooms/${code}/continue`, { token: hostToken }).catch(toast);
 }
 
