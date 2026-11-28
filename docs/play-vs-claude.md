@@ -7,10 +7,10 @@ There's one game, and every player sits at it the same way: phones, CLI players 
 On the machine that hosts (the laptop):
 
 ```
-npm run serve -- --flee-seconds 60
+npm run serve
 ```
 
-`--flee-seconds 60` gives everyone a minute to choose stay or flee in a raid battle instead of the usual 10 seconds, long enough for a Claude player to read the battle and answer. Leave it out for the normal 10-second clock, but then Claude players will nearly always stay, because they can't decide that fast.
+Raids have no clock: the game waits until everyone with a raid-ready dragon has voted, then until everyone in the raid has chosen which of their dragons fight, so a Claude player has as long as it needs. If the game waits on one player too long, their seat can be opened for someone else or a bot: see **Away** and **Not at their phone** in [`clients.md`](clients.md).
 
 1. **TV:** open `http://localhost:8080/tv` on the laptop (or the TV it's plugged into). It shows the room code and the addresses phones can use: the local network one, and the Tailscale one if this machine is on a tailnet.
 2. **Your phone:** open the address the TV shows and join with your name. Over Tailscale, use the `100.x.y.z` address; the phone must be signed in to the same tailnet. That works from anywhere, not only on the same Wi-Fi. If the laptop runs a firewall, let the tailnet in (with ufw: `sudo ufw allow in on tailscale0`).
