@@ -507,7 +507,10 @@ export function mapSvg(map: HexView[], opts: MapOptions = {}): string {
   const pad = size * 1.1;
   const vb = `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`;
   const cells: string[] = [];
-  for (const h of map) {
+  // A badge sticks out of its hex's top corner, over the hex above, and reaches
+  // the right edge: those are drawn first, so none covers it (#620).
+  for (const h of [...map].sort((a, b) => a.r - b.r || b.q - a.q)) {
+    const badges: string[] = [];
     const [x, y] = hexCenter(h.q, h.r, size);
     const b = h.building;
     const dim = sel.size && !sel.has(h.k);
@@ -526,8 +529,8 @@ export function mapSvg(map: HexView[], opts: MapOptions = {}): string {
       // Suppressed (a beast on it or holding it, or a perched dragon): the building's mark goes grey, and the hex loses its owner's rim.
       cells.push(`<g transform="translate(${x} ${y})"${h.suppressed ? ' style="filter:grayscale(1) brightness(.75)"' : ''}>${ownedMark(b.type, b.owner, r, b.cls)}</g>`);
       // One badge per upgrade, overlapping toward the middle (Workshops stack, #400).
-      b.upgrades.forEach((u, i) => cells.push(`<g transform="translate(${x + r * 0.85 - i * size * 0.3} ${y - r * 0.85})">${upgradeBadge(u, size * 0.3)}</g>`));
-      if (b.type === 'tower' && b.floors > 0) cells.push(`<g transform="translate(${x - r * 0.9} ${y - r * 0.85})"><circle r="${size * 0.24}" fill="#fff" stroke="#0009" stroke-width="1.5"/><text text-anchor="middle" dy="0.35em" font-size="${size * 0.32}" font-weight="800" fill="#111">${b.floors}</text></g>`);
+      b.upgrades.forEach((u, i) => badges.push(`<g transform="translate(${x + r * 0.85 - i * size * 0.3} ${y - r * 0.85})">${upgradeBadge(u, size * 0.3)}</g>`));
+      if (b.type === 'tower' && b.floors > 0) badges.push(`<g transform="translate(${x - r * 0.9} ${y - r * 0.85})"><circle r="${size * 0.24}" fill="#fff" stroke="#0009" stroke-width="1.5"/><text text-anchor="middle" dy="0.35em" font-size="${size * 0.32}" font-weight="800" fill="#111">${b.floors}</text></g>`);
     }
     // A great beast's hold on the hexes round it, and the freed peak's richer ground.
     const ring = h.held ? HOLD_COLORS[h.held] : h.peakZone ? '#e7b43f' : '';
@@ -538,11 +541,12 @@ export function mapSvg(map: HexView[], opts: MapOptions = {}): string {
       const [fx, fy, fs] = b ? [x + size * 0.12, y + size * 0.3, size * 0.042] : [x, y, size * (great ? 0.065 : 0.05)];
       cells.push(`<g class="fauna" transform="translate(${fx} ${fy})"><circle r="${fs * 11}" fill="#2b2420" stroke="#efe5cf" stroke-width="${fs * 1.2}" opacity=".9"/><g transform="scale(${fs})">${iconShapes(h.fauna.key)}</g></g>`);
     }
+    if (h.k === opts.picked) cells.push(`<polygon points="${hexPoints(x, y, size * 0.84)}" fill="none" stroke="#fff" stroke-width="${size * 0.16}"/><polygon points="${hexPoints(x, y, size * 0.84)}" fill="none" stroke="#111" stroke-width="${size * 0.05}"/>`);
+    else if (sel.has(h.k)) cells.push(`<polygon points="${hexPoints(x, y, size * 0.8)}" fill="none" stroke="#fff" stroke-width="${size * 0.08}" stroke-dasharray="${size * 0.2} ${size * 0.12}" class="pulse"/>`);
+    cells.push(...badges); // over the hex's own rings too
     // Dragons perched on the building, each a small disc in its element's colour
     // ringed in its owner's, along the hex's top edge.
     (h.perched ?? []).forEach((p, i) => cells.push(`<circle cx="${x + (i - (h.perched.length - 1) / 2) * size * 0.34}" cy="${y - size * 0.5}" r="${size * 0.15}" fill="${ELEMENT_COLORS[p.element] ?? '#fff'}" stroke="${PLAYER_COLORS[p.owner]}" stroke-width="${size * 0.07}"/>`));
-    if (h.k === opts.picked) cells.push(`<polygon points="${hexPoints(x, y, size * 0.84)}" fill="none" stroke="#fff" stroke-width="${size * 0.16}"/><polygon points="${hexPoints(x, y, size * 0.84)}" fill="none" stroke="#111" stroke-width="${size * 0.05}"/>`);
-    else if (sel.has(h.k)) cells.push(`<polygon points="${hexPoints(x, y, size * 0.8)}" fill="none" stroke="#fff" stroke-width="${size * 0.08}" stroke-dasharray="${size * 0.2} ${size * 0.12}" class="pulse"/>`);
     const label = opts.labels?.[h.k];
     if (label) cells.push(`<g transform="translate(${x} ${y})"><circle r="${size * 0.36}" fill="#fff" stroke="#0009" stroke-width="2"/><text text-anchor="middle" dy="0.35em" font-size="${size * 0.42}" font-weight="800" fill="#111">${label}</text></g>`);
     if (opts.coords) cells.push(`<text x="${x}" y="${y + size * 0.82}" text-anchor="middle" font-size="${size * 0.22}" fill="#0009">${h.k}</text>`);
