@@ -2,7 +2,7 @@
 // own seat, and taken off its list without touching the table's.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { forgetGame, gameLink, gameRows, keepRecap, keepSeat, lastSeat, myGames, myRecaps, recapRows, seatIn, type Store } from '../web/games.ts';
+import { forgetGame, gameLink, gameRows, keepRecap, keepSeat, lastSeat, likelySeat, myGames, myRecaps, recapRows, seatIn, type Store } from '../web/games.ts';
 
 function device(with_: Record<string, string> = {}): Store {
   const m = new Map(Object.entries(with_));
@@ -103,4 +103,13 @@ test("a finished game's recap stays on this device's list, whether it saw the en
     globalThis.fetch = real;
   }
   assert.match(recapRows(all), /href="\/recap\/aaaaaaaaaaaa".*&lt;Ada&gt;, Bram.*Bram wins, /);
+});
+
+test("a new device's seat: the typed name's, else the only one left; never one that's taken, nor over an open seat", () => {
+  const names = ['Ada', 'Bram', 'Rowan Q'];
+  assert.equal(likelySeat(names, [0, 1, 2], false, ' rowan  q '), 2);
+  assert.equal(likelySeat(names, [0, 1], false, ''), null, 'no name: nothing to go by');
+  assert.equal(likelySeat(names, [1], false, ''), 1);
+  assert.equal(likelySeat(names, [1], true, 'Zed'), null, 'Zed may want the open seat');
+  assert.equal(likelySeat(names, [1], false, 'Ada'), null, "Ada's seat is taken: Bram's isn't Ada's");
 });

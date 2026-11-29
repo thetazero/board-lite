@@ -813,9 +813,9 @@ body.phone :is(input, textarea, [contenteditable]) { user-select: text; -webkit-
 .joinform label { display: flex; flex-direction: column; gap: .3em; font-weight: 700; }
 .joinform label small { font-weight: 500; }
 .joinform input { font-size: 1.4em; padding: .5em; color: var(--ink); }
-#code { text-transform: uppercase; letter-spacing: .3em; font-weight: 800; }
+#code, #tvroom { text-transform: uppercase; letter-spacing: .3em; font-weight: 800; }
 /* The placeholder is a hint, not a code: plain, so it can't be read as one. */
-#code::placeholder { text-transform: none; letter-spacing: normal; font-weight: 400; font-style: italic; }
+#code::placeholder, #tvroom::placeholder { text-transform: none; letter-spacing: normal; font-weight: 400; font-style: italic; }
 .error { color: #ff8f8f; font-weight: 700; margin: 0; }
 .error:empty { display: none; }
 .plobby { padding: 0 0 1.5em; display: flex; flex-direction: column; gap: .8em; text-align: center; }
@@ -1144,6 +1144,7 @@ button.on:disabled { opacity: 1; }
 /* A game that has started: the seats a phone can take back. */
 .joinform.seats p { margin: 0; text-align: center; }
 .joinform.inner { padding: 0; }
+.seatlist .seatbtn.own { background: var(--grain), linear-gradient(175deg, #ffd866 0 50%, #f0bb34 50%); font-size: 1.35em; }
 .seatlist .seatbtn { display: flex; align-items: center; gap: .6em; width: 100%; padding: .45em .8em; background: var(--sheet); font-weight: 800; font-size: 1.15em; border-radius: 3px; border-left: .4em solid var(--pc); box-shadow: var(--lift); text-align: left; }
 .seatlist .seatbtn .tag { margin-left: auto; font-size: .7em; font-weight: 700; color: #6b5a6e; border: 1px solid #b8a9a0; border-radius: 4px; padding: 0 .3em; }
 /* The menu under your name: out of the way, but always there. */
@@ -1272,6 +1273,10 @@ body:has(.talkbar.open) .viewswitch { display: none; }
   .joinpage.home .hero .title { left: 6%; top: 50%; transform: translateY(-50%) rotate(-1.5deg); font-size: 4em; }
   .hosthere { display: flex; flex-direction: column; padding: 1.5em 0 1.5em 2em; text-align: center; }
   .hosthere .button.big { font-size: 1.9em; }
+  #tvform { display: flex; flex-direction: column; gap: .5em; margin-top: 1.4em; font-weight: 700; }
+  #tvform div { display: flex; gap: .6em; }
+  #tvform input { flex: 1; min-width: 0; font-size: 1.2em; padding: .4em .6em; color: var(--ink); }
+  #tvform button { flex: none; width: auto; }
   .home .joinform { gap: .7em; padding: .8em 2em .8em 3em; border-left: 1px dashed var(--line); }
   .home #hosttv, .home #hosthow { display: none; }
   .home .joinform button.primary { --text: var(--ink); --edge: var(--paper-edge); color: var(--ink); background: var(--grain), var(--mottle), linear-gradient(180deg, #faf4e4, #ece0c5); text-shadow: none; }

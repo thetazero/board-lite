@@ -308,7 +308,7 @@ function renderSaved() {
           <h2 class="seating">Game saved</h2>
           <ul class="seatcards">${seats}</ul>
           <div class="lobby-actions">${isHost ? '<button id="continue" class="primary">Continue</button>' : ''}<button id="home">Home</button></div>
-          <p class="hint">Round ${g.round}, saved ${esc(savedWhen(l.saved!))}. ${isHost ? 'Continue' : 'Continue on a phone'} when everyone is back.</p>
+          <p class="hint">Round ${g.round}, saved ${esc(savedWhen(l.saved!))}. ${isHost ? 'Continue' : 'Continue on a phone'} when everyone is back. On a new TV, open <b>${esc(siteHost())}</b> and type the room code.</p>
         </div>
       </div>
       <p class="tipline"><b>Tip</b> <span id="tip">${esc(TIPS[tip])}</span></p>

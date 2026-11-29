@@ -589,7 +589,7 @@ async function main() {
               await tab.waitFor(`document.body.classList.contains('offline')`, 'the page to notice it is offline');
             }
             if (shot.fill) {
-              if (shot.fill.code !== undefined) await tab.type('#code', shot.fill.code);
+              if (shot.fill.code !== undefined) await tab.type('#code', shot.fill.code === 'ROOM' ? code : shot.fill.code);
               if (shot.fill.name !== undefined) await tab.type('#name', shot.fill.name);
             }
             for (const sel of shot.clicks ?? []) await tab.click(sel);

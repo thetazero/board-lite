@@ -26,7 +26,7 @@ export interface Shot {
   path?: string | ((room: Room) => string); // a phone that hasn't joined: the address it opens (default: the room's, /CODE); TV: opens this instead of the room (/tv makes a new room)
   remember?: string; // a phone that hasn't joined: the name it remembers from an earlier game
   holds?: 'seat' | 'tv' | 'recaps'; // the browser remembers the room: its first seat, that it was its TV, or (a finished game) its recap and some older ones
-  fill?: { code?: string; name?: string }; // the join form: typed in, then Join tapped
+  fill?: { code?: string; name?: string }; // the join form: typed in (code 'ROOM': the room's own), then Join tapped
   guest?: boolean; // TV: a second screen opened on the room's address, without the room's host token
   tailscale?: boolean; // TV: the machine also has a Tailscale address
   loading?: boolean; // shot before the page's script runs (what a slow connection shows)
@@ -1311,7 +1311,7 @@ export const SCENES: Scene[] = [
     seed: 1,
     bots: [3],
     names: ['Ada', 'Bram', 'Rowan', 'Quinn'],
-    away: [2],
+    away: [1, 2],
     saved: true,
     until: (g) => g.round === 4 && g.phase === 'action',
     shots: () => [
@@ -1321,6 +1321,8 @@ export const SCENES: Scene[] = [
       { file: 'phone-remove-saved', caption: 'Phone: taking a saved game off the list says how to get back to it', client: 'phone', path: '/', holds: 'seat', waitFor: '.savedgames', clicks: ['[data-remove-game]'] },
       { file: 'home-tv-saved', caption: 'A big screen: the home page offers the saved games this screen was the TV of', client: 'phone', window: [1920, 1080], path: '/', holds: 'tv', waitFor: '.savedgames' },
       { file: 'phone-seats-saved', caption: "Phone: a saved game's address: tap your name to take your seat back", client: 'phone', waitFor: '.seats' },
+      { file: 'phone-code-saved', caption: "Phone: a new phone types a saved game's code and its player's name on the home page: their seat comes first, the others under it", client: 'phone', path: '/', fill: { code: 'ROOM', name: 'rowan' }, clicks: ['#join button[type=submit]'], waitFor: '.seats' },
+      { file: 'phone-code-taken', caption: 'Phone: a new phone with the name of someone who is at the table', client: 'phone', path: '/', fill: { code: 'ROOM', name: 'Ada' }, clicks: ['#join button[type=submit]'], waitFor: '.seats' },
       { file: 'tv-lobby-saved-games', caption: "TV: a new room's lobby offers the saved games this screen was the TV of", client: 'tv', path: '/tv', holds: 'tv', waitFor: '.savedgames' },
       { file: 'tv-saved-continue-4p', caption: 'TV: Continue pressed: the game goes on where it was', client: 'tv', clicks: ['#continue'], waitFor: '.board' },
     ],
