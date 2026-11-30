@@ -318,15 +318,19 @@ async function main() {
   }
   // Evolve: each generation plays a league, keeps the best, and fills up with
   // variants near them. Every generation plays seeds of its own, and `base`
-  // always plays, so there's something fixed to measure against.
+  // always plays, so there's something fixed to measure against. A variant is
+  // rated on all its games so far, not the latest generation's alone: one
+  // generation is mostly luck.
   const keep = int('keep', 4), size = int('size', 8);
   if (keep >= size) throw new Error('--keep must be less than --size.');
   const rng: Rng = { state: seed * 104729 };
   let now: Pool = { base: {}, ...pool };
+  const all: Played[] = [];
   for (let gen = 1; gen <= int('generations', 5); gen++) {
     const played = await run(join(out, `gen${gen}`), now, priced(tables(Object.keys(now), games, players, seed + gen * 1_000_000)), jobs);
-    const ranked = ratings(played);
-    console.log(`Generation ${gen}: ${ranked.map((r) => `${r.player} ${r.rating.toFixed(0)}±${r.range.toFixed(0)}`).join(', ')}`);
+    all.push(...played);
+    const ranked = ratings(all).filter((r) => now[r.player]);
+    console.log(`Generation ${gen}: ${ranked.map((r) => `${r.player} ${r.rating.toFixed(0)}±${r.range.toFixed(0)} (${r.games})`).join(', ')}`);
     const best = ranked.slice(0, keep).map((r) => r.player);
     writeFileSync(join(out, 'best.json'), `${JSON.stringify(Object.fromEntries(best.map((n) => [n, now[n]])), null, 2)}\n`);
     const then: Pool = { base: {}, ...Object.fromEntries(best.map((n) => [n, now[n]])) };
