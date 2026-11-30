@@ -7,9 +7,9 @@ export type TvRoom = { code: string; hostToken: string; isHost: boolean };
 // The room with `code`, or a new one if the address names none; null if the
 // server says there's no such room. Only that answer means it: while the
 // server fails, or is too busy, it asks again, so a reload gets back to its game.
-export async function openRoom(code: string, hostToken: string, onStatus: (ok: boolean) => void, retryMs = 2000): Promise<TvRoom | null> {
+export async function openRoom(code: string, hostToken: string, onStatus: (ok: boolean) => void, retryMs = 2000, reducedCosts = false): Promise<TvRoom | null> {
   if (!code) {
-    const r = await post('/api/rooms', {});
+    const r = await post('/api/rooms', reducedCosts ? { reducedCosts } : {});
     return { code: String(r.code), hostToken: String(r.hostToken), isHost: true };
   }
   if (!/^\w+$/.test(code)) return null;

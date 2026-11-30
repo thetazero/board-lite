@@ -88,7 +88,7 @@ async function boot() {
   Board3DClass = (await first3d.catch(() => null))?.Board3D ?? null;
   const asked = code;
   if (asked) notice('loading', `<p>Opening room ${esc(asked)}…</p>`);
-  const room = await openRoom(asked, localStorage.getItem(`tv:${asked}`) ?? '', (ok) => document.body.classList.toggle('offline', !ok));
+  const room = await openRoom(asked, localStorage.getItem(`tv:${asked}`) ?? '', (ok) => document.body.classList.toggle('offline', !ok), undefined, params.get('costs') === 'reduced');
   if (!room) {
     notice('noroom', `<p>No room with code ${esc(asked)}: check the code.</p><button id="newroom" class="primary">Open a new room</button>`);
     $('newroom').onclick = () => location.assign('/tv');

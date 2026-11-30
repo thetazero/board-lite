@@ -46,6 +46,16 @@ function economy(): string {
 - Merchants: ${TUNING.bankRate}:1, basic resources only (not gold). With a port, its resource at ${orList([...new Set(Object.values(BUILDINGS).filter((b) => b.bankRate).map((b) => `${b.bankRate!.rate}:1`))])}: ${Object.values(BUILDINGS).filter((b) => b.bankRate).map((b) => b.name).join(', ')}.`;
 }
 
+// What a game with reduced costs charges instead: only what differs.
+function reducedCosts(): string {
+  const rows = Object.values(BUILDINGS).filter((b) => b.reducedCost).map((b) => [b.name, cost(b.cost), cost(b.reducedCost!)]);
+  return `## Reduced costs
+
+Being tried out: in a game made with reduced costs (a TV opened at \`/tv?costs=reduced\`), these cost less. Everything else costs the same, and the rest of this sheet is without them.
+
+${table(['Name', 'Cost', 'Reduced cost'], rows)}`;
+}
+
 // Every building, upgrade, action card and dragon: what it costs and does.
 function costs(): string {
   const pts = (n?: number) => (n ? String(n) : '—');
@@ -322,7 +332,7 @@ export function datasheet(): string {
 
 Generated from \`src/data.ts\` by \`npm run datasheet\`; don't edit by hand. \`npm test\` fails when it is out of date, so after changing any number, rerun \`npm run datasheet\` and read the diff. It holds the raw rules only: every number as \`src/data.ts\` has it, with nothing simulated.
 
-${[economy(), deck(), costs(), production(), land(), neighbourCards(), points(), dragons(), raids(), fauna(), beasts(), demand()].join('\n\n')}
+${[economy(), deck(), costs(), reducedCosts(), production(), land(), neighbourCards(), points(), dragons(), raids(), fauna(), beasts(), demand()].join('\n\n')}
 `;
 }
 
