@@ -151,7 +151,7 @@ Workshop (4 stone, 4 timber, 2 crystal): makes 2 more a round, and each more Wor
 
 ## Land
 
-The land is ringed by ocean, where nothing is built. Each of its six coasts has one natural harbor at a random spot between its corners; ports go only on harbors. Land: 2p radius 4 (61 land hexes), 3p radius 4 (61 land hexes), 4p radius 5 (91 land hexes), 5p radius 6 (127 land hexes), 6p radius 6 (127 land hexes). The rest of the land is dealt a fixed number of each terrain, shuffled: each terrain gets an equal share, rounded down, and the remainder is desert. So every map for a player count has the same mix; only where each hex lies is random.
+The land is ringed by ocean, where nothing is built. Each of its six coasts has one natural harbor at a random spot between its corners; ports go only on harbors. Land: 2p radius 4 less a row off two opposite sides, the ones away from the towers (51 land hexes), 3p radius 4 (61 land hexes), 4p radius 5 (91 land hexes), 5p radius 6 (127 land hexes), 6p radius 6 (127 land hexes). The rest of the land is dealt a fixed number of each terrain, shuffled: each terrain gets an equal share, rounded down, and the remainder is desert. So every map for a player count has the same mix; only where each hex lies is random.
 
 Towers sit on desert hexes at fixed spots by player count: on corners of the ring one in from the coast, except with 5 players: then they spread evenly around the ring 4 from the centre, since five of six corners would give the two seats beside the empty one far more land.
 
@@ -159,7 +159,7 @@ Where the terrain lies is random, but the map is shuffled again until every star
 
 | Players | Towers | From the centre | Land within 3 steps | Land nearest each tower |
 |---|---|---|---|---|
-| 2 | 3,0 -3,0 | 3 | 23 | 31 |
+| 2 | 3,0 -3,0 | 3 | 23 | 26 |
 | 3 | 3,0 0,-3 -3,3 | 3 | 23 | 20 |
 | 4 | 4,0 4,-4 -4,0 -4,4 | 4 | 23 | 23 |
 | 5 | 4,-1 3,-4 -2,-2 -4,2 -1,4 | 4 | 33 | 24–28 |
@@ -167,11 +167,11 @@ Where the terrain lies is random, but the map is shuffled again until every star
 
 | Terrain | For | 2p | 3p | 4p | 5p | 6p |
 |---|---|---|---|---|---|---|
-| mountain | Quarry | 10 + peak | 10 + peak | 16 + peak | 23 + peak | 22 + peak |
-| forest | Lumber Camp | 10 | 10 | 16 | 23 | 22 |
-| crystal field | Crystal Mine | 10 | 10 | 16 | 23 | 22 |
-| meadow | Pasture | 10 | 10 | 16 | 23 | 22 |
-| desert | — | 12 + 2 towers | 11 + 3 towers | 16 + 4 towers | 23 + 5 towers | 26 + 6 towers |
+| mountain | Quarry | 8 + peak | 10 + peak | 16 + peak | 23 + peak | 22 + peak |
+| forest | Lumber Camp | 8 | 10 | 16 | 23 | 22 |
+| crystal field | Crystal Mine | 8 | 10 | 16 | 23 | 22 |
+| meadow | Pasture | 8 | 10 | 16 | 23 | 22 |
+| desert | — | 10 + 2 towers | 11 + 3 towers | 16 + 4 towers | 23 + 5 towers | 26 + 6 towers |
 | harbor | Stone Port, Timber Port, Crystal Port, Livestock Port | 6 | 6 | 6 | 6 | 6 |
 
 ## Building cards that count their neighbours

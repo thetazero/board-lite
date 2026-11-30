@@ -201,6 +201,7 @@ test('anyone may clear perched dragons; a lost fight leaves them perched, keepin
   // A hatchling against two adults: it's knocked out in the first round, and
   // deals at most 6 damage.
   const h = addDragon(g, 0, 1);
+  g.rng.state = 7; // it lands a hit
   apply(g, 0, { do: 'clear', hex: pasture, dragons: [h.id] });
   const end = g.log.findLast((e) => e.ev?.k === 'cleared')!.ev as Extract<Game['log'][number]['ev'], { k: 'cleared' }>;
   assert.equal(end.won, false);

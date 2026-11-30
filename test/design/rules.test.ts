@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BUILDINGS, UPGRADES, type BuildingDef, type Bundle, type Resource } from '../../src/data.ts';
+import { generateMap, towerSpots } from '../../src/map.ts';
 
 const BASIC: Resource[] = ['stone', 'timber', 'crystal', 'livestock'];
 
@@ -97,4 +98,20 @@ test('rule 5: monuments make points at least 30% more efficiently than the cheap
   const broken = monuments.filter((m) => m.points! / value(m.cost, m.name) < 1.3 * cardRate)
     .map((m) => `${m.name}: ${m.points} points for ${value(m.cost, m.name)}, ${round(value(m.cost, m.name) / m.points!)} a point; ${cheapest.name} is ${round(1 / cardRate)} a point, so a monument needs at most ${round(1 / (1.3 * cardRate))}`);
   assert.deepEqual(broken, [], `Rule 5 broke:${list(broken)}`);
+});
+
+// Room to build: land, desert included, without the towers and the harbors (the
+// peak and hexes under beasts count). About 20 a player, give or take a fifth;
+// the 2-player map was an outlier at 26.5 (#628).
+const ROOM = { min: 16, max: 24 };
+
+test(`rule 6: every player count has ${ROOM.min} to ${ROOM.max} hexes to build on per player`, () => {
+  const broken: string[] = [];
+  for (let players = 2; players <= 6; players++) {
+    const towers = towerSpots(players);
+    const room = Object.entries(generateMap({ state: 1 }, players)).filter(([k, h]) => h.terrain !== 'ocean' && h.terrain !== 'harbor' && !towers.includes(k)).length;
+    const each = room / players;
+    if (each < ROOM.min || each > ROOM.max) broken.push(`${players} players: ${room} hexes to build on, ${round(each)} a player`);
+  }
+  assert.deepEqual(broken, [], `Rule 6 broke: a map should have ${ROOM.min} to ${ROOM.max} hexes to build on per player:${list(broken)}`);
 });

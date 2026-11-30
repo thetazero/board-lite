@@ -6,7 +6,7 @@ import { ACTIONS, BEASTS, BUILDINGS, DRAGONS, FAUNA, FAUNA_BY_DISTANCE, RESOURCE
 import { publicState, seatState } from '../src/state.ts';
 import { eventHtml } from '../web/common.ts';
 import { seatView, type ViewOptions } from '../src/view.ts';
-import { PEAK, distance, generateMap, leviathanWaters, mapRadius, neighbors, parseKey, startOpportunity, terrainCounts, towerSpots } from '../src/map.ts';
+import { PEAK, distance, generateMap, isLand, landHexes, leviathanWaters, neighbors, parseKey, startOpportunity, terrainCounts, towerSpots } from '../src/map.ts';
 
 // What seat p's CLI prints: its view, from the same JSON its phone would get.
 function playerView(g: Game, p: number, logLines = 25, opts: ViewOptions = {}): string {
@@ -334,9 +334,14 @@ test('the ocean rings the land, with one harbor per coast; ports go only on harb
   keepAll(g);
   const hexes = Object.values(g.map);
   assert.equal(hexes.filter((h) => h.terrain === 'harbor').length, 6);
+  // Land is ringed by one row of ocean and no more.
   for (const h of hexes) {
-    const d = Math.max(Math.abs(h.q), Math.abs(h.r), Math.abs(h.q + h.r));
-    assert.equal(h.terrain === 'ocean', d === mapRadius(2) + 1, `${h.q},${h.r}`);
+    const around = neighbors(`${h.q},${h.r}`);
+    if (h.terrain === 'ocean') assert.ok(around.some((k) => g.map[k] && g.map[k].terrain !== 'ocean'), `${h.q},${h.r}`);
+    else assert.ok(around.every((k) => g.map[k]), `${h.q},${h.r}`);
+  }
+  for (const h of hexes) {
+    assert.equal(h.terrain === 'ocean', !isLand(2, h.q, h.r), `${h.q},${h.r}`);
   }
   g.players[0].resources = { stone: 50, timber: 50, crystal: 50, livestock: 50, gold: 50 };
   const tower = g.towers[0];
@@ -1077,10 +1082,8 @@ const startingMap = (players: number, seed: number) => ({ map: generateMap({ sta
 
 test('every seat starts with as much land as the others', () => {
   for (let players = 2; players <= 6; players++) {
-    const R = mapRadius(players);
     const towers = towerSpots(players).map((k) => parseKey(k)!);
-    const land: [number, number][] = [];
-    for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (distance(q, r) <= R) land.push([q, r]);
+    const land = landHexes(players);
     const within3 = towers.map(([a, b]) => land.filter(([q, r]) => distance(q - a, r - b) <= 3).length);
     assert.equal(new Set(within3).size, 1, `${players}p: land within 3 steps ${within3}`);
     assert.equal(new Set(towers.map(([q, r]) => distance(q, r))).size, 1, `${players}p: towers at different distances from the centre`);
