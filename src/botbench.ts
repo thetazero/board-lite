@@ -3,6 +3,7 @@
 // Free and quick: no Claude involved.
 //
 //   node src/botbench.ts --games 40 --seats strong,bot,bot [--seed 1]
+// For many variants at once, and what happened in the games: src/league.ts.
 //
 // A variant of the strong bot changes its own numbers (TUNE in
 // src/strongbot.ts) for its seat: strong:KAPPA=0.07/SLOT=1.
@@ -17,12 +18,13 @@ import { TUNE, strongMove } from './strongbot.ts';
 import { type Rng, pick } from './rng.ts';
 
 // 'bot' (the random bot), 'strong', or a variant like 'strong:KAPPA=0.07/SLOT=1'.
-export type BenchSeat = string;
+export type BenchSeat = string | { name: string; tune: Partial<typeof TUNE> };
 
 const DEFAULTS = { ...TUNE };
 
-function tuneFor(seat: string) {
+function tuneFor(seat: BenchSeat) {
   Object.assign(TUNE, DEFAULTS);
+  if (typeof seat !== 'string') { Object.assign(TUNE, seat.tune); return; }
   for (const kv of seat.split(':')[1]?.split('/') ?? []) {
     const [k, v] = kv.split('=');
     if (!(k in TUNE)) throw new Error(`No ${k} in TUNE.`);
@@ -30,7 +32,7 @@ function tuneFor(seat: string) {
   }
 }
 
-export interface BenchGame { seats: BenchSeat[]; winner: number | null; points: number[]; rounds: number; ms: number; moves: number; talk: number }
+export interface BenchGame { seats: BenchSeat[]; winner: number | null; points: number[]; rounds: number; ms: number; moves: number; talk: number; game: Game }
 
 // Plays one game to its end (or `maxRounds`): returns who won and the strong bot's time.
 export function benchGame(seats: BenchSeat[], seed: number, maxRounds = 60): BenchGame {
@@ -63,7 +65,7 @@ export function benchGame(seats: BenchSeat[], seed: number, maxRounds = 60): Ben
     clock.t += 1000; // a second a move, so a strong bot's offer is withdrawn if no one answers
     if (!moved) clock.t += 60_000;
   }
-  return { seats, winner: g.winner, points: g.players.map((_, p) => score(g, p).total), rounds: g.round, ms, moves, talk: g.log.filter((e) => e.ev?.k === 'talk').length };
+  return { seats, winner: g.winner, points: g.players.map((_, p) => score(g, p).total), rounds: g.round, ms, moves, talk: g.log.filter((e) => e.ev?.k === 'talk').length, game: g };
 }
 
 function main() {
@@ -72,7 +74,7 @@ function main() {
     return i >= 0 ? process.argv[i + 1] : d;
   };
   const games = Number(arg('games', '20'));
-  const base = arg('seats', 'strong,bot,bot').split(',') as BenchSeat[];
+  const base = arg('seats', 'strong,bot,bot').split(',');
   const seed0 = Number(arg('seed', '1'));
   const kinds = [...new Set(base)];
   const wins: Record<string, number> = {}, pts: Record<string, number[]> = {}, seatsOf: Record<string, number> = {};

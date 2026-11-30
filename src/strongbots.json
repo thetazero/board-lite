@@ -1,0 +1,10 @@
+{
+  "base": {},
+  "dragons": { "KAPPA": 0.11, "SLOT": 0.5 },
+  "economy": { "KAPPA": 0.045, "HORIZON": 0.95, "FRONTIER": 0.18 },
+  "titles": { "PULL": 1.0 },
+  "spender": { "V_RES": 0.14, "V_GOLD": 0.14, "MIN_GAIN": 0.02 },
+  "saver": { "V_RES": 0.27, "V_GOLD": 0.27, "MIN_GAIN": 0.1 },
+  "short": { "HORIZON": 0.55, "PACE": 0.6 },
+  "long": { "HORIZON": 0.9, "PACE": 0.85 }
+}

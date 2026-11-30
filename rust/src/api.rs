@@ -40,6 +40,8 @@ fn answer(text: &str) -> Result<String, String> {
     let int = |k: &str| a.q[k].as_i64().unwrap_or(0);
     let p = int("p") as usize;
     if a.op == "new" {
+        // Offer ids start over with each game, so what was seen of the last one's doesn't count.
+        *SEEN.lock().unwrap_or_else(|e| e.into_inner()) = None;
         let g = Game::new(int("players") as usize, int("seed"), a.q["first"].as_u64().map(|n| n as usize));
         return Ok(json!({"ok": g}).to_string());
     }

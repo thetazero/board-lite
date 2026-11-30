@@ -49,6 +49,8 @@ export interface GameStats {
   // 1, gold and cards 0. `noGold` leaves out trades with gold on either side;
   // `n` and `nNoGold` count the trades. Absent in stats saved before it.
   surplus?: { all: number[]; n: number[]; noGold: number[]; nNoGold: number[] };
+  land?: { hexes: number; built: number[] }; // hexes anything but a port goes on (land without towers and harbors), and how many have a building at the end of each round; absent in stats saved before it
+  stages?: number[][][]; // [round-1][seat]: eggs, hatchlings, young and adults at the end of each round; absent in stats saved before it
   made?: number[][]; // [round-1][seat]: basic resources made in production; absent in stats saved before it
   talk: { said: number[]; told: number[]; words: number[] };
   check: string[]; // what doesn't add up: the rebuild against the saved game, or today's rules against the game's own final scores
@@ -89,7 +91,7 @@ export function gameStats(g: Game, res: { commit?: string; seats: { name?: strin
     raids: { targets: {}, joined: zeros(n), fell: zeros(n), loot: zeros(n), held: zeros(n), gold: zeros(n) },
     fauna: {}, trades: { offers: zeros(n), accepted: zeros(n), declined: zeros(n) },
     bank: { trades: zeros(n), gave: zeros(n), got: zeros(n) },
-    surplus: { all: zeros(n), n: zeros(n), noGold: zeros(n), nNoGold: zeros(n) }, made: Array.from({ length: g.round }, () => zeros(n)), talk: { said: zeros(n), told: zeros(n), words: zeros(n) }, check: [],
+    surplus: { all: zeros(n), n: zeros(n), noGold: zeros(n), nNoGold: zeros(n) }, made: Array.from({ length: g.round }, () => zeros(n)), land: { hexes: 0, built: [] }, stages: [], talk: { said: zeros(n), told: zeros(n), words: zeros(n) }, check: [],
   };
 
   // The rebuilt board: what score() reads. Towers start bare, buildings and
@@ -115,7 +117,11 @@ export function gameStats(g: Game, res: { commit?: string; seats: { name?: strin
     titles: { army: null, tower: null, hoard: null }, slain: {}, raidPoints: g.players.map(() => 0),
   };
   const dragon = (id: string) => r.dragons.find((d) => d.id === id)!;
+  const open = new Set(Object.entries(g.map).filter(([k, h]) => h.terrain !== 'ocean' && h.terrain !== 'harbor' && !g.towers.includes(k)).map(([k]) => k));
+  s.land!.hexes = open.size;
   const snap = () => {
+    s.land!.built.push(Object.keys(r.buildings).filter((k) => open.has(k)).length);
+    s.stages!.push(g.players.map((_, p) => [0, 1, 2, 3].map((st) => r.dragons.filter((d) => d.owner === p && d.stage === st).length)));
     s.points.push(g.players.map((_, p) => { const x = score(r, p); return { buildings: x.buildings, titles: x.titles, beasts: x.beasts, raids: x.raids, public: x.public }; }));
     s.power!.push(titleValues(r, 'army'));
     for (const [t, h] of Object.entries(r.titles)) if (h !== null) bump(s.titleRounds, t, h, n);
