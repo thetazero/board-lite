@@ -35,8 +35,8 @@ function tuneFor(seat: BenchSeat) {
 export interface BenchGame { seats: BenchSeat[]; winner: number | null; points: number[]; rounds: number; ms: number; moves: number; talk: number; game: Game }
 
 // Plays one game to its end (or `maxRounds`): returns who won and the strong bot's time.
-export function benchGame(seats: BenchSeat[], seed: number, maxRounds = 60): BenchGame {
-  const g: Game = newGame(seats.length, seed);
+export function benchGame(seats: BenchSeat[], seed: number, maxRounds = 60, reduced = false): BenchGame {
+  const g: Game = newGame(seats.length, seed, undefined, reduced);
   const rng: Rng = { state: seed * 7 + 1 };
   const clock = { t: 0 };
   let ms = 0, moves = 0;

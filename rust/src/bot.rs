@@ -40,7 +40,7 @@ pub fn candidates(g: &Game, p: usize, rng: &mut Rng) -> Vec<Command> {
     let mut hand = pl.hand.clone();
     rng.shuffle(&mut hand);
     for c in hand {
-        if !pl.can_afford(c.cost()) {
+        if !pl.can_afford(c.cost(g.reduced_costs)) {
             continue;
         }
         let play = |resource, dragon, hex| Command::Play { card: c.id, resource, dragon, hex };
@@ -115,7 +115,7 @@ pub fn candidates(g: &Game, p: usize, rng: &mut Rng) -> Vec<Command> {
             continue;
         }
         let hexes = g.buildable_hexes(p, b);
-        if !hexes.is_empty() && pl.can_afford(&DATA.buildings[b].cost) {
+        if !hexes.is_empty() && pl.can_afford(DATA.buildings[b].cost_in(g.reduced_costs)) {
             out.push(Command::BuildBasic { building: Key::of(b), hex: Some(rng.pick(&hexes)) });
         }
     }

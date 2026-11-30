@@ -42,7 +42,7 @@ fn answer(text: &str) -> Result<String, String> {
     if a.op == "new" {
         // Offer ids start over with each game, so what was seen of the last one's doesn't count.
         *SEEN.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        let g = Game::new(int("players") as usize, int("seed"), a.q["first"].as_u64().map(|n| n as usize));
+        let g = Game::new_with(int("players") as usize, int("seed"), a.q["first"].as_u64().map(|n| n as usize), a.q["reduced"] == true);
         return Ok(json!({"ok": g}).to_string());
     }
     if a.op == "generateMap" {
@@ -57,7 +57,7 @@ fn answer(text: &str) -> Result<String, String> {
         return ok(&crate::engine::split_loot(&loot, &nums("power"), &order));
     }
     if a.op == "rulebook" {
-        return Ok(format!("{{\"ok\":{}}}", json!(crate::state::rulebook())));
+        return Ok(format!("{{\"ok\":{}}}", json!(crate::state::rulebook(a.q["reduced"] == true))));
     }
     let mut g: Game = serde_json::from_str(a.g.ok_or("no game")?.get()).map_err(|e| e.to_string())?;
     let mut rng = Rng { state: int("state") as i32 };

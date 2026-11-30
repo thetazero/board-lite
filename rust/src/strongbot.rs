@@ -615,9 +615,9 @@ impl Bot<'_> {
             for k in g.buildable_hexes(p, b) {
                 let cmd = Command::BuildBasic { building: Key::of(b), hex: (!def.on_tower).then_some(k) };
                 if def.dragon_capacity != 0 {
-                    roosts.push((cmd.clone(), def.cost));
+                    roosts.push((cmd.clone(), *def.cost_in(g.reduced_costs)));
                 }
-                out.push((vec![cmd], def.cost));
+                out.push((vec![cmd], *def.cost_in(g.reduced_costs)));
             }
         }
         let mut eggs = vec![(Command::ProjectEgg { element: Key(self.egg_element(g)) }, egg_cost("fire_whelp"))];
@@ -628,9 +628,9 @@ impl Bot<'_> {
             }
             seen.push(c.key);
             match c.kind() {
-                "building" => out.extend(g.buildable_hexes(p, c.key.0).into_iter().map(|k| (vec![Command::Build { card: c.id, hex: Some(k) }], *c.cost()))),
-                "upgrade" => out.extend(g.upgrade_targets(p, c.key.0).into_iter().map(|k| (vec![Command::Upgrade { card: c.id, hex: k }], *c.cost()))),
-                "dragon" => eggs.push((play(c.id, None, None, None), *c.cost())),
+                "building" => out.extend(g.buildable_hexes(p, c.key.0).into_iter().map(|k| (vec![Command::Build { card: c.id, hex: Some(k) }], *c.cost(g.reduced_costs)))),
+                "upgrade" => out.extend(g.upgrade_targets(p, c.key.0).into_iter().map(|k| (vec![Command::Upgrade { card: c.id, hex: k }], *c.cost(g.reduced_costs)))),
+                "dragon" => eggs.push((play(c.id, None, None, None), *c.cost(g.reduced_costs))),
                 _ => {
                     let a = &DATA.actions[c.key.0];
                     let mut one = |resource, dragon| out.push((vec![play(c.id, resource, dragon, None)], a.cost));
@@ -908,7 +908,7 @@ impl Bot<'_> {
             let mut x = copy(g);
             let pl = &mut x.players[p];
             for r in 0..5 {
-                pl.resources.0[r] += c.cost().get(r);
+                pl.resources.0[r] += c.cost(g.reduced_costs).get(r);
             }
             if !pl.hand.iter().any(|y| y.id == c.id) {
                 pl.hand.push(*c);

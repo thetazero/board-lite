@@ -117,6 +117,7 @@ export interface BuildingDef {
   name: string;
   class: BuildingClass;
   cost: Bundle;
+  reducedCost?: Bundle; // what it costs in a game with reduced costs, where that differs (REDUCED_COSTS below)
   text: string;
   basic?: boolean; // anyone may build it without a card
   copies?: number; // cards in the building deck (not basic buildings)
@@ -183,6 +184,33 @@ export const BUILDINGS: Record<string, BuildingDef> = {
   lighthouse: { name: 'Lighthouse', class: 'monument', cost: { stone: 7, timber: 4 }, points: 2, beside: 'ocean', text: 'Worth 2 points.', copies: 2 },
   guildhall: { name: 'Guildhall', class: 'monument', cost: { stone: 5, timber: 6 }, points: 2, beside: 'trade', text: 'Worth 2 points.', copies: 1 },
 };
+
+// A faster economy, to try out (the owner: games are "too slow"): a game with
+// reduced costs charges these instead. Everything else, the Workshop, dragons
+// and action cards included, costs the same in both. Off unless a game is made
+// with it.
+const REDUCED_COSTS: Record<string, Bundle> = {
+  quarry: { timber: 3, crystal: 3, livestock: 3 },
+  lumber_camp: { stone: 3, crystal: 3, livestock: 3 },
+  crystal_mine: { stone: 3, timber: 3, livestock: 3 },
+  pasture: { stone: 3, timber: 3, crystal: 3 },
+  cliff_works: { timber: 3, crystal: 2, livestock: 2 },
+  stonemason: { timber: 3, crystal: 2, livestock: 2 },
+  woodcutter: { stone: 3, crystal: 2, livestock: 2 },
+  sawmill: { stone: 3, crystal: 2, livestock: 2 },
+  driftwood_yard: { stone: 3, crystal: 3, livestock: 2 },
+  ley_spire: { stone: 3, timber: 2, livestock: 2 },
+  gem_cutter: { stone: 2, timber: 3, livestock: 2 },
+  smelter: { stone: 2, timber: 3, livestock: 2 },
+  shepherds_fold: { stone: 2, timber: 3, crystal: 2 },
+  drovers_barn: { stone: 2, timber: 3, crystal: 2 },
+  fishery: { stone: 3, timber: 3, crystal: 2 },
+  monument: { stone: 5, timber: 5 },
+  standing_stones: { stone: 5, crystal: 5 },
+  lighthouse: { stone: 6, timber: 4 },
+  guildhall: { stone: 5, timber: 5 },
+};
+for (const [k, cost] of Object.entries(REDUCED_COSTS)) BUILDINGS[k].reducedCost = cost;
 
 export const BASIC_BUILDINGS = Object.keys(BUILDINGS).filter((k) => BUILDINGS[k].basic);
 

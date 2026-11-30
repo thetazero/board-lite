@@ -218,6 +218,8 @@ pub struct PublicState<'a> {
     pub turn: usize,
     pub turn_order: Vec<usize>,
     pub points_to_win: i64,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub reduced_costs: bool,
     pub title_points: i64,
     pub element_beats: &'static indexmap::IndexMap<S, S>,
     pub fauna_wander_odds: i64,
@@ -520,6 +522,7 @@ pub fn public_state_with(g: &Game, lines: usize) -> PublicState<'_> {
         turn: g.turn,
         turn_order: g.turn_order(),
         points_to_win: points_to_win(),
+        reduced_costs: g.reduced_costs,
         title_points: t.title_points,
         element_beats: &DATA.element_beats,
         fauna_wander_odds: t.fauna_wander_odds,
@@ -634,8 +637,8 @@ fn card_view(g: &Game, p: usize, c: &Card) -> CardView {
         kind: c.kind(),
         key: c.key,
         name: c.name(),
-        cost: c.cost().nonzero(),
-        affordable: pl.can_afford(c.cost()),
+        cost: c.cost(g.reduced_costs).nonzero(),
+        affordable: pl.can_afford(c.cost(g.reduced_costs)),
         hexes: vec![],
         dragons: vec![],
         blocked: None,
@@ -721,7 +724,7 @@ fn card_view(g: &Game, p: usize, c: &Card) -> CardView {
             }
         }
     }
-    v.why = v.blocked.clone().or_else(|| pl.afford(c.cost())).or_else(|| (!(g.phase == Phase::Action && g.turn == p)).then(|| format!("{} it on your turn.", v.verb)));
+    v.why = v.blocked.clone().or_else(|| pl.afford(c.cost(g.reduced_costs))).or_else(|| (!(g.phase == Phase::Action && g.turn == p)).then(|| format!("{} it on your turn.", v.verb)));
     v
 }
 
@@ -768,8 +771,8 @@ pub fn seat_state_with(g: &Game, p: usize, lines: usize) -> SeatState<'_> {
             .map(|k| {
                 let b = &DATA.buildings[k];
                 let hexes = g.buildable_hexes(p, k);
-                let why = (!b.on_tower && hexes.is_empty()).then(|| no_hex(b)).or_else(|| pl.afford(&b.cost));
-                Basic { key: k, cls: b.class, name: b.name, text: place_text(b), cost: b.cost.nonzero(), affordable: pl.can_afford(&b.cost), after: does_if_built(g, p, k, &hexes), hexes, on_tower: b.on_tower, why }
+                let why = (!b.on_tower && hexes.is_empty()).then(|| no_hex(b)).or_else(|| pl.afford(b.cost_in(g.reduced_costs)));
+                Basic { key: k, cls: b.class, name: b.name, text: place_text(b), cost: b.cost_in(g.reduced_costs).nonzero(), affordable: pl.can_afford(b.cost_in(g.reduced_costs)), after: does_if_built(g, p, k, &hexes), hexes, on_tower: b.on_tower, why }
             })
             .collect(),
         egg_project: EggProject { cost: egg.nonzero(), affordable: pl.can_afford(&egg), elements: ELEMENTS, room, why: if room { pl.afford(&egg) } else { Some(NO_ROOM.into()) } },
@@ -796,8 +799,8 @@ pub fn seat_state_with(g: &Game, p: usize, lines: usize) -> SeatState<'_> {
     }
 }
 
-/// Every building, card, beast and kingdom, as printed, for the phone's rulebook.
-pub fn rulebook() -> serde_json::Value {
+/// Every building, card, beast and kingdom, as printed (with reduced costs or not), for the phone's rulebook.
+pub fn rulebook(reduced: bool) -> serde_json::Value {
     use serde_json::{Value, json};
     let d = &*DATA;
     let mut b: Vec<(&S, &BuildingDef)> = d.buildings.iter().collect();
@@ -805,7 +808,7 @@ pub fn rulebook() -> serde_json::Value {
     let buildings: Vec<Value> = b
         .into_iter()
         .map(|(key, b)| {
-            let mut v = json!({"key": key, "name": b.name, "cls": b.class, "text": place_text(b), "cost": b.cost.nonzero(), "basic": b.basic});
+            let mut v = json!({"key": key, "name": b.name, "cls": b.class, "text": place_text(b), "cost": b.cost_in(reduced).nonzero(), "basic": b.basic});
             if let Some(t) = b.terrain {
                 v["terrain"] = t.into();
             }

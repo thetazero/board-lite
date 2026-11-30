@@ -136,6 +136,32 @@ Everything that can be bought, as the game has it. Deck is the deck its cards ar
 | Abyss Wyrm | dragon card | action | 2 | 8 crystal, 4 livestock, 2 gold | water, grows a stage every 3 rounds | — |
 | Reef Drake | dragon card | action | 2 | 8 crystal, 4 livestock | water, grows a stage every 2 rounds | — |
 
+## Reduced costs
+
+Being tried out: in a game made with reduced costs (a TV opened at `/tv?costs=reduced`), these cost less. Everything else costs the same, and the rest of this sheet is without them.
+
+| Name | Cost | Reduced cost |
+|---|---|---|
+| Quarry | 4 timber, 4 crystal, 3 livestock | 3 timber, 3 crystal, 3 livestock |
+| Lumber Camp | 4 stone, 4 crystal, 3 livestock | 3 stone, 3 crystal, 3 livestock |
+| Crystal Mine | 4 stone, 4 timber, 3 livestock | 3 stone, 3 timber, 3 livestock |
+| Pasture | 3 stone, 4 timber, 4 crystal | 3 stone, 3 timber, 3 crystal |
+| Cliff Works | 3 timber, 3 crystal, 2 livestock | 3 timber, 2 crystal, 2 livestock |
+| Stonemason | 3 timber, 3 crystal, 2 livestock | 3 timber, 2 crystal, 2 livestock |
+| Woodcutter's Hut | 3 stone, 3 crystal, 2 livestock | 3 stone, 2 crystal, 2 livestock |
+| Sawmill | 3 stone, 3 crystal, 2 livestock | 3 stone, 2 crystal, 2 livestock |
+| Driftwood Yard | 4 stone, 3 crystal, 3 livestock | 3 stone, 3 crystal, 2 livestock |
+| Crystal Spire | 3 stone, 3 timber, 2 livestock | 3 stone, 2 timber, 2 livestock |
+| Gem Cutter | 3 stone, 3 timber, 2 livestock | 2 stone, 3 timber, 2 livestock |
+| Smelter | 2 stone, 3 timber, 3 livestock | 2 stone, 3 timber, 2 livestock |
+| Shepherd's Fold | 3 stone, 3 timber, 2 crystal | 2 stone, 3 timber, 2 crystal |
+| Drovers' Barn | 2 stone, 3 timber, 3 crystal | 2 stone, 3 timber, 2 crystal |
+| Fishery | 3 stone, 4 timber, 3 crystal | 3 stone, 3 timber, 2 crystal |
+| Monument | 6 stone, 5 timber | 5 stone, 5 timber |
+| Standing Stones | 5 stone, 6 crystal | 5 stone, 5 crystal |
+| Lighthouse | 7 stone, 4 timber | 6 stone, 4 timber |
+| Guildhall | 5 stone, 6 timber | 5 stone, 5 timber |
+
 ## Basic production buildings
 
 Anyone may build these, no card needed.

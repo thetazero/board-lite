@@ -194,6 +194,7 @@ export interface Game {
   // Who goes first in round 1, picked at random so joining the lobby first
   // gives no edge (#416). Absent in old saves: the first seat.
   firstSeat?: number;
+  reducedCosts?: boolean; // buildings cost their reduced cost (src/data.ts)
   winner: number | null;
   nextId: number;
   log: LogEntry[];
@@ -298,9 +299,9 @@ export const score = (g: Game, p: number): Score => ask('score', g, { p });
 
 // `first` pins who goes first in round 1 (tests, staged scenes); by default
 // it's random.
-export function newGame(players: number, seed: number, first?: number): Game {
+export function newGame(players: number, seed: number, first?: number, reduced = false): Game {
   if (!Number.isInteger(players) || players < 2 || players > 6) fail('A game needs 2 to 6 players.');
-  return ask('new', null, { players, seed, first });
+  return ask('new', null, { players, seed, first, reduced });
 }
 
 // ---------- round flow ----------
