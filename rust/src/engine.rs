@@ -1375,7 +1375,8 @@ impl Game {
         let mut open = self.fauna_hexes();
         for k in self.fauna_on_map() {
             let f = self.map[&k].fauna.unwrap();
-            if is_beast(f.0) || self.rng.roll(tuning().fauna_wander_odds) != 1 {
+            let crowded = k.neighbors().iter().any(|n| self.map.get(n).is_some_and(|h| h.fauna.is_some() && !h.beast()));
+            if is_beast(f.0) || !crowded && self.rng.roll(tuning().fauna_wander_odds) != 1 {
                 continue;
             }
             let lonely = |n: K| !n.neighbors().iter().any(|m| *m != k && self.map.get(m).is_some_and(|h| h.fauna.is_some()));

@@ -79,8 +79,15 @@ export const TUNING = {
   // total, every start's opportunity is within this share of the average
   // across starts. The average itself may drift from game to game.
   fairStart: { rings: 4, oceanCost: 0.7, tolerance: 0.2 },
+  // Fair fauna: a start's penalty is the combat power of each beast near its
+  // tower, times this weight at 2, 3 and 4 steps (a beast further off, or a
+  // great beast, counts nothing). Only the starting fauna is rerolled, once the
+  // terrain is fair, until every start's penalty is within this share of the
+  // average across starts. The average itself may drift: some games are wild.
+  fairFauna: { weights: [3, 2, 1], tolerance: 0.2 },
   // In production, each beast of the fauna (not a great beast) has a 1 in this
   // many chance to move to a random adjacent land hex with no tower or beast.
+  // One adjacent to another beast of the fauna always moves, if it can.
   faunaWanderOdds: 3,
   // A wandering beast is this many times as likely to pick an open hex beside
   // no other beast as one beside a beast, so the fauna tends to spread out.
@@ -414,9 +421,9 @@ export function faunaDef(k: string): FaunaDef {
   return FAUNA[k] ?? BEASTS[k];
 }
 
-// On the starting map, a beast's kind goes by its distance to the nearest
-// tower: wolves close in, the basilisk furthest out.
-export const FAUNA_BY_DISTANCE = ['wolf', 'cave_bear', 'basilisk']; // at 2, 3, 4 or more steps
+// On the starting map, each beast's kind is rolled on its own, with these odds
+// (out of their sum). Some maps are wild, others calm.
+export const FAUNA_WEIGHTS: Record<string, number> = { wolf: 45, cave_bear: 35, basilisk: 20 };
 
 export interface TargetDef {
   name: string;
