@@ -62,6 +62,15 @@ function tvs(store: Store): Held[] {
   return keys.map((k) => ({ code: k.slice(TV.length), token: store.getItem(k) ?? '' })).filter((h) => h.token);
 }
 
+/** Which of a started game's seats looks like this device's player's, of those that can be taken: the one
+ * with the name they typed or it remembers, or the only one left (with no open seat to take instead). A default, never forced. */
+export function likelySeat(names: string[], free: number[], open: boolean, name: string): number | null {
+  const same = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+  const own = names.findIndex((n) => same(n) === same(name));
+  if (own >= 0) return free.includes(own) ? own : null;
+  return free.length === 1 && !open ? free[0] : null;
+}
+
 export function forgetGame(store: Store, g: { code: string; tv: boolean }) {
   if (g.tv) store.removeItem(TV + g.code);
   else forgetSeat(store, g.code);

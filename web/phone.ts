@@ -13,7 +13,7 @@ import {
 } from './common.ts';
 import { doesParts, changeParts, tapHint, type Does } from './does.ts';
 import { foeStack, kingdomCard, lootLine, pointsLeader, pointsLine, voterTag } from './kingdom.ts';
-import { GameList, forgetSeat, keepRecap, keepSeat, lastSeat, seatIn } from './games.ts';
+import { GameList, forgetSeat, keepRecap, keepSeat, lastSeat, seatIn, likelySeat } from './games.ts';
 import { qrSvg } from './qr.ts';
 import { morph } from './morph.ts';
 import { askKey, PhoneView, type View } from './view.ts';
@@ -111,7 +111,7 @@ async function boot() {
 
 // The room with this code, or why there's none, in the server's words.
 type RoomInfo = { lobby?: Snapshot['lobby']; error?: string };
-const roomInfo = (c: string): Promise<RoomInfo> => fetch(`/api/rooms/${c}`).then((r) => r.json()).catch(() => ({}));
+const roomInfo = (c: string): Promise<RoomInfo> => fetch(`/api/rooms/${encodeURIComponent(c)}`).then((r) => r.json()).catch(() => ({}));
 
 // The join form. Opened from a room's address (the QR code on the TV), it asks
 // only for a name; a game that has started instead shows the seats a player
@@ -135,11 +135,14 @@ async function renderJoin(err = '', typed?: { code: string; name: string }, news
   app.innerHTML = `
     <div class="joinpage${known ? '' : ' home'}">
       <div class="hero">${tableScene(PLAYER_COLORS.slice(0, 3), 360, 200)}${known ? '' : tableScene(PLAYER_COLORS.slice(0, 3), 480, 124, 0.4, 1)}<h1 class="title">board-lite</h1></div>
-      ${known ? '' : `<div class="hosthere"><a class="button primary big" href="/tv">Host on this screen</a></div>`}
+      ${known ? '' : `<div class="hosthere"><a class="button primary big" href="/tv">Host on this screen</a>
+        <form id="tvform" novalidate><label for="tvroom">Or open a saved game on this screen</label>
+          <div><input id="tvroom" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Room code"><button type="submit">Open</button></div>
+          <p class="error" role="alert"></p></form></div>`}
       <form class="joinform" id="join" novalidate>
         ${news ? `<p class="news">${esc(news)}</p>` : ''}
         ${known ? `<p class="roomline">Room <b>${esc(lobby.code)}</b></p><input id="code" type="hidden" value="${esc(lobby.code)}">`
-          : `<label><span>Room code <small>on the TV</small></span><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="4 letters" value="${esc(c)}" required></label>`}
+          : `<label><span>Room code <small>on the TV or a player's phone</small></span><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="4 letters" value="${esc(c)}" required></label>`}
         <label>Your name <input id="name" maxlength="12" autocomplete="nickname" value="${esc(name)}" required></label>
         <p class="error" role="alert">${esc(err)}</p>
         <button class="primary big" type="submit">Join</button>
@@ -163,7 +166,7 @@ function missing(code: boolean): boolean {
   const field = (id: string) => document.getElementById(id) as HTMLInputElement;
   const empty = code && !field('code').value.trim() ? field('code') : !field('name').value.trim() ? field('name') : null;
   if (!empty) return false;
-  document.querySelector('.joinpage .error')!.textContent = empty.id === 'code' ? 'Type the room code.' : 'Choose a name.';
+  document.querySelector('#join .error')!.textContent = empty.id === 'code' ? 'Type the room code.' : 'Choose a name.';
   empty.focus();
   return true;
 }
@@ -204,10 +207,33 @@ function wireJoin() {
   });
   form.onsubmit = (e) => {
     e.preventDefault();
-    if (missing(true)) return;
+    const home = !!form.closest('.home');
+    if (home ? !(document.getElementById('code') as HTMLInputElement).value.trim() && missing(true) : missing(true)) return;
     const c = (document.getElementById('code') as HTMLInputElement).value.trim().toUpperCase();
     const n = (document.getElementById('name') as HTMLInputElement).value.trim();
-    tapper.tap('join', () => join(c, n, n));
+    tapper.tap('join', async () => {
+      // A code typed on the home page may be a game's that has started: its seats are offered, a name or not.
+      if (home) {
+        const room = await roomInfo(c);
+        if (room.lobby?.started) return renderSeats(room.lobby, '', n);
+        if (room.error) return void (await renderJoin(room.error, { code: c, name: n }));
+        if (missing(true)) return;
+      }
+      await join(c, n, n);
+    });
+  };
+  // A big screen with a game's code becomes its TV.
+  const tvForm = document.getElementById('tvform') as HTMLFormElement | null;
+  if (tvForm) tvForm.onsubmit = (e) => {
+    e.preventDefault();
+    const c = (document.getElementById('tvroom') as HTMLInputElement).value.trim().toUpperCase();
+    const say = (why: string) => (tvForm.querySelector('.error')!.textContent = why);
+    if (!c) return void say('Type the room code.');
+    tapper.tap('join', async () => {
+      const room = await roomInfo(c);
+      if (room.lobby) location.assign(`/tv?room=${room.lobby.code}`);
+      else say(room.error ?? 'No answer from the server: try again.');
+    });
   };
 }
 
@@ -226,19 +252,31 @@ async function join(c: string, name: string, typed: string) {
 
 // A game that has started: tap your name to take your seat back (after closing
 // the tab, on another phone, or after quitting). A seat with someone at it
-// isn't offered. Someone with a name of their own takes an open seat: one of a
+// isn't offered. The seat that looks like theirs comes first, theirs to take
+// or not. The list follows the table: a seat let go shows up. Someone with a name of their own takes an open seat: one of a
 // saved game hosted again, or one whose player left mid-game. Anyone with no seat here can go to the home page.
+const SEATS_MS = 4000;
 function renderSeats(l: Snapshot['lobby'], err: string, name: string, news = '') {
+  // Reloaded, the page comes back here.
+  if (location.pathname === '/') history.replaceState(null, '', `/${l.code}`);
+  code = l.code;
   const free = l.seats.map((s, i) => ({ s, i })).filter(({ s }) => s.kind === 'player' && (s.left || !s.connected || s.opened));
   const open = l.seats.some((s) => s.kind === 'open' || (!l.saved && openSeat(s)));
-  const seats = free.map(({ s, i }) => `<button class="seatbtn" data-seat="${esc(s.name)}" style="--pc:${PLAYER_COLORS[i]}">${towerToken(PLAYER_COLORS[i], 1.8)}<span>${esc(s.name)}</span><span class="tag">${s.left ? 'Quit' : s.connected ? 'Open seat' : 'Away'}</span></button>`).join('');
+  const own = likelySeat(l.seats.map((s) => s.name), free.map((f) => f.i), open, name);
+  const mine = free.find((f) => f.i === own);
+  const here = !mine && l.seats.find((s) => s.kind === 'player' && s.name.toLowerCase() === name.trim().toLowerCase());
+  const row = ({ s, i }: (typeof free)[number], own = false) => `<button class="seatbtn${own ? ' own' : ''}" data-seat="${esc(s.name)}" style="--pc:${PLAYER_COLORS[i]}">${towerToken(PLAYER_COLORS[i], 1.8)}<span>${own ? `Take ${esc(s.name)}'s seat` : esc(s.name)}</span><span class="tag">${s.left ? 'Quit' : s.connected ? 'Open seat' : 'Away'}</span></button>`;
+  const rest = free.filter((f) => f.i !== mine?.i);
   app.innerHTML = `
     <div class="joinpage">
       <div class="hero">${tableScene(l.seats.map((_, i) => PLAYER_COLORS[i]), 360, 200)}<h1 class="title">board-lite</h1></div>
       <div class="joinform seats">
         ${news ? `<p class="news">${esc(news)}</p>` : ''}
         <p class="roomline">Room <b>${esc(l.code)}</b>: the game ${l.saved ? 'is saved' : 'has started'}.</p>
-        ${free.length ? `<p>Tap your name to take your seat back.</p><div class="seatlist">${seats}</div>` : open ? '' : '<p>Every seat is taken.</p>'}
+        ${here ? `<p>${esc(here.name)} is playing on another phone.</p>` : ''}
+        ${mine ? `<div class="seatlist">${row(mine, true)}</div>` : ''}
+        ${rest.length ? `<p>${mine ? 'Or tap another name.' : 'Tap your name to take your seat back.'}</p><div class="seatlist">${rest.map((f) => row(f)).join('')}</div>` : ''}
+        ${free.length ? '' : open ? '' : '<p>Every seat is taken.</p>'}
         ${open ? `<form id="join" class="joinform inner" novalidate><p>${free.length ? 'Or take' : 'Take'} an open seat:</p><input id="code" type="hidden" value="${esc(l.code)}">
           <label>Your name <input id="name" maxlength="12" autocomplete="nickname" value="${esc(name)}" required></label>
           <button class="primary big" type="submit">Join</button></form>` : ''}
@@ -249,6 +287,16 @@ function renderSeats(l: Snapshot['lobby'], err: string, name: string, news = '')
     </div><div id="joinbook"></div>`;
   app.querySelectorAll<HTMLElement>('[data-seat]').forEach((b) => (b.onclick = () => tapper.tap('join', () => join(l.code, b.dataset.seat!, name))));
   wireJoin();
+  const page = app.querySelector('.joinform.seats')!;
+  const again = async () => {
+    if (!page.isConnected) return;
+    const now = (await roomInfo(l.code)).lobby;
+    if (!page.isConnected) return;
+    const typing = document.activeElement?.id === 'name' || bookTab;
+    if (now && !typing && JSON.stringify([now.seats, now.saved]) !== JSON.stringify([l.seats, l.saved])) return renderSeats(now, '', name, news);
+    setTimeout(again, SEATS_MS);
+  };
+  setTimeout(again, SEATS_MS);
 }
 
 function enter(c: string, t: string) {
@@ -484,6 +532,7 @@ function renderSaved() {
         ${act('Continue', 'id="continue"')}
         <p class="hint">Continue when everyone is back, here or on the TV.</p>
         <button id="home" class="ghost">Home</button>
+        <p class="hint tvhint">On a new phone or TV, open <b class="url">${esc(inviteHost())}</b> and type the code <b class="url">${esc(l.code)}</b>.</p>
       </div>
     </div>`));
   // Reloaded, or opened again later, this page is the home page.
@@ -501,7 +550,8 @@ function inviteHost(): string {
   if (local && !lan) {
     fetch('/api/info').then((r) => r.json()).then((v) => {
       lan = v;
-      if (snap && !snap.game) renderLobby();
+      if (snap?.lobby.saved) renderSaved();
+      else if (snap && !snap.game) renderLobby();
     }).catch(() => {});
   }
   return local && lan ? `${lan.lan[0] ?? lan.tailscale[0] ?? location.hostname}${lan.port && lan.port !== 80 ? `:${lan.port}` : ''}` : location.host;
