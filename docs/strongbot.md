@@ -29,3 +29,22 @@ node src/botbench.ts --games 30 --seats strong:KAPPA=0.1/SLOT=1,strong,strong
 ```
 
 A seat like `strong:KAPPA=0.1` is a variant with its own numbers (`TUNE` in `src/strongbot.ts`), so variants can be played against each other.
+
+## The league
+
+`src/league.ts` plays many variants against each other at mixed tables, on several cores, and counts what happened in the games. It's free, and good for two things: finding better variants, and seeing how a change to the rules shifts games.
+
+```
+npm run league -- play --out DIR --games 200            # every variant in the pool, 2 to 6 players
+npm run league -- duel --out DIR --a dragons --b base   # one `dragons` at tables of `base`
+npm run league -- evolve --out DIR --generations 5      # keep the best, nudge them, play again
+npm run league -- report DIR                            # a run's report again
+npm run league -- compare DIR1 DIR2                     # two runs, player count by player count
+```
+
+Options: `--pool FILE` (default `src/strongbots.json`), `--players 2,3,4`, `--seed N`, `--jobs N` (default half the cores); `evolve` also takes `--keep` and `--size` (variants kept, and in the pool). A pool is a JSON file of variants by name, each the numbers it changes from `TUNE`. To try different code, put it behind a new number in `TUNE` (and Rust's `Tune`) whose default keeps today's play, so it can sit at a table with the rest.
+
+- **Variants** are rated together, as the leaderboard rates players, with each one's win share: its wins against what its seats would win by chance.
+- **How games went**, by player count: rounds (the average and the middle 80%), when the land fills, where the winner's points came from, how often an early leader wins, titles, dragons, raids, trades, Workshops, resources made; then round by round.
+- A run's games depend only on its pool, players and seed, so a stopped run goes on where it was, and runs with the same seed play the same seeds before and after a change. A folder holds one run: other rules or variants are refused.
+- Which variant is best depends on who it plays, and the best of many is partly luck. Check a winner on fresh seeds, at mixed tables and in duels. At 4 players a variant that wins 30% instead of 25% takes about 600 games to tell apart.
