@@ -265,6 +265,12 @@ pub struct FairStart {
     pub tolerance: f64,
 }
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FairFauna {
+    pub weights: Vec<i64>,
+    pub tolerance: f64,
+}
+#[derive(Deserialize)]
 #[serde(bound(deserialize = "'de: 'static"))]
 #[serde(rename_all = "camelCase")]
 pub struct Tuning {
@@ -284,6 +290,7 @@ pub struct Tuning {
     pub special_project_multiplier: ProjectMultiplier,
     pub land_hexes_per_fauna: f64,
     pub fair_start: FairStart,
+    pub fair_fauna: FairFauna,
     pub fauna_wander_odds: i64,
     pub fauna_spread_weight: usize,
     pub peak_bonus: i64,
@@ -319,7 +326,7 @@ pub struct Data {
     pub units: Table<UnitDef>,
     pub fauna: Table<UnitDef>,
     pub beasts: Table<UnitDef>,
-    pub fauna_by_distance: Vec<S>,
+    pub fauna_weights: Table<i64>,
     pub targets: Table<TargetDef>,
     pub terrain_weights: Table<i64>,
     pub stage_names: Vec<S>,

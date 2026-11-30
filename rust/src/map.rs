@@ -179,19 +179,73 @@ fn terrain_deck(players: usize) -> Vec<Key> {
 
 const MAX_ROLLS: usize = 2000;
 
-pub fn generate_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
-    let mut best: Option<(f64, Hexes<Hex>)> = None;
+// Rejection sampling: the first roll whose spread is within the tolerance, or
+// the fairest of MAX_ROLLS.
+fn fairest<T>(tolerance: f64, mut roll: impl FnMut() -> (f64, T)) -> T {
+    let mut best: Option<(f64, T)> = None;
     for _ in 0..MAX_ROLLS {
-        let hexes = roll_map(rng, players);
-        let spread = start_spread(&hexes, players);
-        if spread <= tuning().fair_start.tolerance {
-            return hexes;
+        let (spread, rolled) = roll();
+        if spread <= tolerance {
+            return rolled;
         }
         if best.as_ref().is_none_or(|b| spread < b.0) {
-            best = Some((spread, hexes));
+            best = Some((spread, rolled));
         }
     }
     best.unwrap().1
+}
+
+// The land first, then the fauna on it: each is rolled until it's fair.
+pub fn generate_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
+    let mut hexes = fairest(tuning().fair_start.tolerance, || {
+        let hexes = roll_land(rng, players);
+        (start_spread(&hexes, players), hexes)
+    });
+    let towers = tower_spots(players);
+    let land: Vec<K> = hexes.iter().filter(|(_, h)| !h.ocean()).map(|(k, _)| *k).collect();
+    let spots: Vec<K> = land.iter().copied().filter(|k| towers.iter().all(|t| distance(k.0 - t.0, k.1 - t.1) >= 2) && !near_beast(&hexes, *k)).collect();
+    let n = (land.len() as f64 / tuning().land_hexes_per_fauna + 0.5).floor() as usize;
+    let fauna = fairest(tuning().fair_fauna.tolerance, || {
+        let fauna = roll_fauna(rng, spots.clone(), n);
+        (spread(&towers.iter().map(|t| fauna_penalty(&fauna, *t)).collect::<Vec<_>>()), fauna)
+    });
+    for (k, f) in fauna {
+        hexes[&k].fauna = Some(f);
+    }
+    hexes
+}
+
+fn roll_fauna(rng: &mut Rng, mut spots: Vec<K>, n: usize) -> Vec<(K, Key)> {
+    rng.shuffle(&mut spots);
+    spots.into_iter().take(n).map(|k| (k, fauna_kind(rng))).collect()
+}
+
+fn fauna_kind(rng: &mut Rng) -> Key {
+    let weights = &DATA.fauna_weights;
+    let mut left = rng.roll(weights.values().sum());
+    for (f, w) in weights {
+        left -= w;
+        if left <= 0 {
+            return Key::of(f);
+        }
+    }
+    unreachable!("a roll is within the weights' sum")
+}
+
+// How hard the starting fauna hits the start at tower t: src/data.ts, fairFauna.
+fn fauna_penalty(fauna: &[(K, Key)], t: K) -> f64 {
+    let weights = &tuning().fair_fauna.weights;
+    let weight = |k: K| usize::try_from(distance(k.0 - t.0, k.1 - t.1) - 2).ok().and_then(|i| weights.get(i)).copied().unwrap_or(0);
+    fauna.iter().map(|(k, f)| weight(*k) * DATA.fauna[f.0].attack().power()).sum::<i64>() as f64
+}
+
+// The furthest any start is from the average, as a share of it.
+fn spread(starts: &[f64]) -> f64 {
+    let avg = starts.iter().fold(0.0, |a, x| a + x) / starts.len() as f64;
+    if avg == 0.0 {
+        return 0.0;
+    }
+    starts.iter().fold(0.0, |worst: f64, x| worst.max((x - avg).abs() / avg))
 }
 
 fn opportunity(hexes: &Hexes<Hex>, t: K, ring: &[(i32, i32)]) -> f64 {
@@ -219,18 +273,12 @@ fn start_spread(hexes: &Hexes<Hex>, players: usize) -> f64 {
         .collect();
     let mut worst: f64 = 0.0;
     for c in 0..rows[0].len() {
-        let avg = rows.iter().fold(0.0, |a, r| a + r[c]) / rows.len() as f64;
-        if avg == 0.0 {
-            continue;
-        }
-        for r in &rows {
-            worst = worst.max((r[c] - avg).abs() / avg);
-        }
+        worst = worst.max(spread(&rows.iter().map(|r| r[c]).collect::<Vec<_>>()));
     }
     worst
 }
 
-fn roll_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
+fn roll_land(rng: &mut Rng, players: usize) -> Hexes<Hex> {
     let radius = map_radius(players);
     let (ocean, desert, harbor) = (Key::of("ocean"), Key::of("desert"), Key::of("harbor"));
     let mut hexes: Hexes<Hex> = Hexes::default();
@@ -255,7 +303,6 @@ fn roll_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
         hexes[&k].terrain = t;
     }
     place_beasts(rng, &mut hexes, players);
-    place_fauna(rng, &mut hexes, players);
     hexes
 }
 
@@ -284,17 +331,4 @@ pub fn leviathan_waters(hexes: &Hexes<Hex>, players: usize) -> Vec<K> {
     sea.sort();
     let clear: Vec<K> = sea.iter().copied().filter(|s| !s.neighbors().iter().any(|n| hexes.contains_key(n) && near(*n))).collect();
     if clear.is_empty() { sea } else { clear }
-}
-
-fn place_fauna(rng: &mut Rng, hexes: &mut Hexes<Hex>, players: usize) {
-    let towers = tower_spots(players);
-    let away = |k: K| towers.iter().map(|t| distance(k.0 - t.0, k.1 - t.1)).min().unwrap();
-    let land: Vec<K> = hexes.iter().filter(|(_, h)| !h.ocean()).map(|(k, _)| *k).collect();
-    let mut open: Vec<K> = land.iter().copied().filter(|k| away(*k) >= 2 && !near_beast(hexes, *k)).collect();
-    rng.shuffle(&mut open);
-    let n = (land.len() as f64 / tuning().land_hexes_per_fauna + 0.5).floor() as usize;
-    for k in open.into_iter().take(n) {
-        let i = (away(k) as usize - 2).min(DATA.fauna_by_distance.len() - 1);
-        hexes[&k].fauna = Some(Key::of(DATA.fauna_by_distance[i]));
-    }
 }
