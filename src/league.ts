@@ -47,6 +47,7 @@ export function readPool(file: string): Pool {
 }
 
 // The numbers evolve changes: how it plays, not how long it waits, talks or thinks.
+const SHARES = ['OTHERS_FIGHT', 'SPARE', 'RES_END', 'DRAGON_DIM'];
 const FIXED = ['OFFER_WAIT_MS', 'SIMS', 'TALK_PER_ROUND'];
 export const TUNABLE = (Object.keys(TUNE) as (keyof typeof TUNE)[]).filter((k) => !FIXED.includes(k));
 
@@ -56,8 +57,10 @@ export function nudge(tune: Pool[string], rng: Rng): Pool[string] {
   const some = TUNABLE.filter(() => next(rng) < 0.5);
   for (const k of some.length ? some : [pick(rng, TUNABLE)]) {
     const z = Math.sqrt(-2 * Math.log(1 - next(rng))) * Math.cos(2 * Math.PI * next(rng));
-    const x = (out[k] ?? TUNE[k]) * Math.exp(0.2 * z);
-    out[k] = Number((k === 'OTHERS_FIGHT' ? Math.min(0.95, x) : x).toPrecision(3));
+    const was = out[k] ?? TUNE[k];
+    // A number that's 0, off, is turned on a little.
+    const x = was > 0 ? was * Math.exp(0.2 * z) : 0.1 * Math.abs(z);
+    out[k] = Number((SHARES.includes(k) ? Math.min(0.95, x) : x).toPrecision(3));
   }
   return out;
 }

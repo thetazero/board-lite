@@ -27,7 +27,7 @@ test('a nudged variant changes only numbers that shape its play', () => {
   const rng = { state: 3 };
   for (let i = 0; i < 50; i++) {
     const v = nudge({ KAPPA: 0.1 }, rng);
-    for (const [k, x] of Object.entries(v)) assert.ok((TUNABLE as string[]).includes(k) && x! > 0 && Number.isFinite(x));
+    for (const [k, x] of Object.entries(v)) assert.ok((TUNABLE as string[]).includes(k) && x! >= 0 && Number.isFinite(x));
     assert.ok((v.OTHERS_FIGHT ?? 0) <= 1);
   }
 });

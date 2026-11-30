@@ -60,6 +60,19 @@ export const TUNE = {
   HORIZON: 0.75,
   // How much a title it's near pulls, as a share of its points.
   PULL: 0.7,
+  // How much a purchase's cost counts against it when choosing: 0 takes the biggest gain.
+  RATIO: 0,
+  // The least share of its worth a resource keeps as the end nears.
+  RES_END: 0.25,
+  // Resources held count in full up to CAP of each (gold twice that), then this much.
+  SPARE: 0.25,
+  CAP: 12,
+  // What leading a title it holds is worth, as a share of its points.
+  TITLE_KEEP: 0.25,
+  // Each more dragon's power counts this share less: 0 all the same.
+  DRAGON_DIM: 0,
+  // The gain it wants from a trade it's offered.
+  TRADE_MARGIN: 0.15,
 };
 
 export interface StrongOptions {

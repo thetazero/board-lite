@@ -28,10 +28,17 @@ pub struct Tune {
     pub pace: f64,
     pub horizon: f64,
     pub pull: f64,
+    pub ratio: f64,    // how much a purchase's cost counts against it when choosing: 0 takes the biggest gain
+    pub res_end: f64,  // the least share of its worth a resource keeps as the end nears
+    pub spare: f64,    // what a resource past the stock cap counts
+    pub cap: f64,      // resources that count in full
+    pub title_keep: f64, // how much leading a title it holds is worth, as a share of its points
+    pub dragon_dim: f64, // each more dragon's power counts this share less: 0 all the same
+    pub trade_margin: f64, // the gain it wants from a trade it's offered
 }
 impl Default for Tune {
     fn default() -> Tune {
-        Tune { v_res: 0.2, v_gold: 0.2, kappa: 0.07, frontier: 0.12, slot: 0.35, min_gain: 0.05, offer_wait_ms: 45_000, sims: 60, talk_per_round: 3, others_fight: 0.6, pace: 0.7, horizon: 0.75, pull: 0.7 }
+        Tune { v_res: 0.2, v_gold: 0.2, kappa: 0.07, frontier: 0.12, slot: 0.35, min_gain: 0.05, offer_wait_ms: 45_000, sims: 60, talk_per_round: 3, others_fight: 0.6, pace: 0.7, horizon: 0.75, pull: 0.7, ratio: 0.0, res_end: 0.25, spare: 0.25, cap: 12.0, title_keep: 0.25, dragon_dim: 0.0, trade_margin: 0.15 }
     }
 }
 
@@ -169,12 +176,12 @@ fn power_soon(d: &Dragon, rate: i64, rounds: i64) -> i64 {
     power_at(d.key, stage)
 }
 // Resources held count in full up to what a few purchases take; past that, a quarter each.
-fn stock(n: i64, r: usize) -> f64 {
-    let cap = if r == GOLD { 24 } else { 12 };
-    n.min(cap) as f64 + (n - cap).max(0) as f64 * 0.25
+fn stock(n: i64, r: usize, t: &Tune) -> f64 {
+    let cap = if r == GOLD { t.cap * 2.0 } else { t.cap };
+    (n as f64).min(cap) + (n as f64 - cap).max(0.0) * t.spare
 }
-fn held(h: f64) -> f64 {
-    (h / 6.0).clamp(0.25, 1.0)
+fn held(h: f64, t: &Tune) -> f64 {
+    (h / 6.0).max(t.res_end).min(1.0)
 }
 fn add(a: &Bundle, b: &Bundle) -> Bundle {
     Bundle(std::array::from_fn(|r| Some(a.get(r) + b.get(r)).filter(|n| *n != 0)))
@@ -277,7 +284,7 @@ impl Bot<'_> {
             let best = (0..g.players.len()).filter(|q| *q != p).map(theirs).max().unwrap_or(0).max(0);
             if g.titles.all()[i] == Some(p) {
                 let margin = (mine - best) as f64 / min[i].max(1) as f64;
-                sum += t.title_points as f64 * 0.25 * (margin * 3.0).max(0.0).min(1.0);
+                sum += t.title_points as f64 * self.tune.title_keep * (margin * 3.0).max(0.0).min(1.0);
                 continue;
             }
             let need = min[i].max(best + 1);
@@ -314,19 +321,23 @@ impl Bot<'_> {
     pub fn worth(&self, g: &Game, h: f64) -> f64 {
         let (p, t) = (self.p, self.tune);
         let pl = &g.players[p];
-        let held = held(h);
+        let held = held(h, t);
         let mut v = g.score(p).total as f64;
         let makes = expected_makes(g, p);
         for r in 0..5 {
             let unit = if r == GOLD { t.v_gold } else { t.v_res };
-            v += makes[r] * h * unit + stock(pl.resources.0[r], r) * unit * held;
+            v += makes[r] * h * unit + stock(pl.resources.0[r], r, t) * unit * held;
         }
         let rate = growth_rate(g, p);
         let mine = g.housed(p);
         let food = t.v_res * held * if pl.resources.0[LIVESTOCK] > 12 + mine * 2 { 0.25 } else { 1.0 };
-        for d in g.dragons_of(p) {
-            v += self.dragon_worth(d, rate, h, food);
+        let mut worths: Vec<f64> = g.dragons_of(p).map(|d| self.dragon_worth(d, rate, h, food)).collect();
+        if t.dragon_dim > 0.0 {
+            worths.sort_by(|a, b| b.total_cmp(a));
+            worths.iter_mut().enumerate().for_each(|(i, w)| *w *= (1.0 - t.dragon_dim).powi(i as i32));
         }
+        // Added one by one, so a 0 changes nothing, rounding included.
+        v = worths.iter().fold(v, |v, w| v + w);
         let free = (g.dragon_capacity(p) - mine).max(0);
         v += free.min(2) as f64 * t.slot * (h / 6.0).min(1.0);
         v += self.frontier(g) * t.frontier * (h / 8.0).min(1.0);
@@ -379,7 +390,7 @@ impl Bot<'_> {
         h.min(6.0) / 6.0 * (growing + ko + lost as f64 * 0.02)
     }
     fn value_of(&self, b: &Bundle, h: f64) -> f64 {
-        (0..5).fold(0.0, |s, r| s + b.get(r) as f64 * if r == GOLD { self.tune.v_gold } else { self.tune.v_res }) * held(h).max(0.6)
+        (0..5).fold(0.0, |s, r| s + b.get(r) as f64 * if r == GOLD { self.tune.v_gold } else { self.tune.v_res }) * held(h, self.tune).max(0.6)
     }
     // Clearing hex k with dragons ds: the chance it works, and what it costs in hits.
     fn clear_odds(&self, g: &Game, k: K, ds: &[Dragon], rng: &mut Rng, h: f64) -> (f64, f64) {
@@ -672,7 +683,7 @@ impl Bot<'_> {
     }
     pub fn best_purchase(&self, g: &Game, h: f64) -> Option<Purchase> {
         let base = self.worth(g, h);
-        let mut best: Option<Purchase> = None;
+        let mut best: Option<(f64, Purchase)> = None;
         for (buy, cost) in self.purchases(g) {
             let Some(mut cmds) = self.merchant_plan(g, &cost) else { continue };
             cmds.extend(buy);
@@ -681,11 +692,13 @@ impl Bot<'_> {
                 continue;
             }
             let gain = self.worth(&c, h) - base;
-            if gain > self.tune.min_gain && best.as_ref().is_none_or(|b| gain > b.gain) {
-                best = Some(Purchase { cmds, gain });
+            // Ranked by gain for what it costs, as far as `ratio` says.
+            let rank = gain / (0..5).map(|r| cost.get(r) as f64).sum::<f64>().max(1.0).powf(self.tune.ratio);
+            if gain > self.tune.min_gain && best.as_ref().is_none_or(|(b, _)| rank > *b) {
+                best = Some((rank, Purchase { cmds, gain }));
             }
         }
-        best
+        best.map(|b| b.1)
     }
     // Before trading 4 for 1 with the merchants for a resource it's 1 or 2
     // short of, ask the table for it at 2 for 1, once a turn.
@@ -728,7 +741,7 @@ impl Bot<'_> {
             c.players[self.p].resources.0[r] += o.give.res.get(r) - o.get.res.get(r);
         }
         let after = self.prospects(&c, h) + o.give.cards.len() as f64 * 0.4;
-        let margin = if o.from == q { 0.5 } else { 0.15 };
+        let margin = if o.from == q { 0.5 } else { self.tune.trade_margin };
         if after > before + margin { Command::Accept { offer: o.id } } else { no }
     }
 
