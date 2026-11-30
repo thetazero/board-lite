@@ -1,6 +1,6 @@
 # Design rules
 
-Tests for relationships between tuning numbers that should hold whatever the exact numbers are: "a basic production building pays back in 4 to 5 rounds", not "a Quarry costs 11". They read every number from `src/data.ts`, so a retune that keeps the rules passes, and one that breaks a rule fails with the rule's number and the numbers that broke it. A rule can be broken on purpose; the failure is a flag to look, then change the numbers or the rule.
+Tests for relationships between tuning numbers that should hold whatever the exact numbers are: "a basic production building pays back in 3 to 4 rounds", not "a Quarry costs 9". They read every number from `src/data.ts`, so a retune that keeps the rules passes, and one that breaks a rule fails with the rule's number and the numbers that broke it. A rule can be broken on purpose; the failure is a flag to look, then change the numbers or the rule.
 
 `npm test` runs them with the other tests. The rules, and where they came from, are in issue #222.
 

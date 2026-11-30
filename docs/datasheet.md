@@ -83,33 +83,33 @@ Everything that can be bought, as the game has it. Deck is the deck its cards ar
 
 | Name | Kind | Deck | Copies | Cost | Does | Points |
 |---|---|---|---|---|---|---|
-| Quarry | basic building | none | — | 4 timber, 4 crystal, 3 livestock | Makes 1d4 stone each round; worth 1 point. | 1 |
-| Lumber Camp | basic building | none | — | 4 stone, 4 crystal, 3 livestock | Makes 1d4 timber each round; worth 1 point. | 1 |
-| Crystal Mine | basic building | none | — | 4 stone, 4 timber, 3 livestock | Makes 1d4 crystal each round; worth 1 point. | 1 |
-| Pasture | basic building | none | — | 3 stone, 4 timber, 4 crystal | Makes 1d4 livestock each round; worth 1 point. | 1 |
+| Quarry | basic building | none | — | 3 timber, 3 crystal, 3 livestock | Makes 1d4 stone each round; worth 1 point. | 1 |
+| Lumber Camp | basic building | none | — | 3 stone, 3 crystal, 3 livestock | Makes 1d4 timber each round; worth 1 point. | 1 |
+| Crystal Mine | basic building | none | — | 3 stone, 3 timber, 3 livestock | Makes 1d4 crystal each round; worth 1 point. | 1 |
+| Pasture | basic building | none | — | 3 stone, 3 timber, 3 crystal | Makes 1d4 livestock each round; worth 1 point. | 1 |
 | Roost | basic building | none | — | 4 stone, 4 timber | Houses 2 more dragons. | — |
 | Tower Floor | basic building | none | — | 6 stone, 4 gold | Adds a floor to your tower. Houses 1 more dragon; counts toward Tallest Tower. | — |
-| Cliff Works | building card | building | 2 | 3 timber, 3 crystal, 2 livestock | Makes 1 stone each round for each adjacent mountain hex; worth 1 point. | 1 |
-| Stonemason | building card | building | 2 | 3 timber, 3 crystal, 2 livestock | Makes 1 stone each round for each adjacent stone building; worth 1 point. | 1 |
-| Woodcutter's Hut | building card | building | 2 | 3 stone, 3 crystal, 2 livestock | Makes 1 timber each round for each adjacent forest hex; worth 1 point. | 1 |
-| Sawmill | building card | building | 2 | 3 stone, 3 crystal, 2 livestock | Makes 1 timber each round for each adjacent timber building; worth 1 point. | 1 |
-| Driftwood Yard | building card | building | 1 | 4 stone, 3 crystal, 3 livestock | Makes 1 timber each round for each adjacent ocean hex; worth 1 point. | 1 |
-| Crystal Spire | building card | building | 2 | 3 stone, 3 timber, 2 livestock | Makes 1 crystal each round for each adjacent crystal field hex; worth 1 point. | 1 |
-| Gem Cutter | building card | building | 2 | 3 stone, 3 timber, 2 livestock | Makes 1 crystal each round for each adjacent crystal building; worth 1 point. | 1 |
-| Smelter | building card | building | 1 | 2 stone, 3 timber, 3 livestock | Makes 1 crystal each round for each adjacent stone building; worth 1 point. | 1 |
-| Shepherd's Fold | building card | building | 2 | 3 stone, 3 timber, 2 crystal | Makes 1 livestock each round for each adjacent meadow hex; worth 1 point. | 1 |
-| Drovers' Barn | building card | building | 2 | 2 stone, 3 timber, 3 crystal | Makes 1 livestock each round for each adjacent livestock building; worth 1 point. | 1 |
-| Fishery | building card | building | 1 | 3 stone, 4 timber, 3 crystal | Makes 1 livestock each round for each adjacent ocean hex; worth 1 point. | 1 |
+| Cliff Works | building card | building | 2 | 3 timber, 2 crystal, 2 livestock | Makes 1 stone each round for each adjacent mountain hex; worth 1 point. | 1 |
+| Stonemason | building card | building | 2 | 3 timber, 2 crystal, 2 livestock | Makes 1 stone each round for each adjacent stone building; worth 1 point. | 1 |
+| Woodcutter's Hut | building card | building | 2 | 3 stone, 2 crystal, 2 livestock | Makes 1 timber each round for each adjacent forest hex; worth 1 point. | 1 |
+| Sawmill | building card | building | 2 | 3 stone, 2 crystal, 2 livestock | Makes 1 timber each round for each adjacent timber building; worth 1 point. | 1 |
+| Driftwood Yard | building card | building | 1 | 3 stone, 3 crystal, 2 livestock | Makes 1 timber each round for each adjacent ocean hex; worth 1 point. | 1 |
+| Crystal Spire | building card | building | 2 | 3 stone, 2 timber, 2 livestock | Makes 1 crystal each round for each adjacent crystal field hex; worth 1 point. | 1 |
+| Gem Cutter | building card | building | 2 | 2 stone, 3 timber, 2 livestock | Makes 1 crystal each round for each adjacent crystal building; worth 1 point. | 1 |
+| Smelter | building card | building | 1 | 2 stone, 3 timber, 2 livestock | Makes 1 crystal each round for each adjacent stone building; worth 1 point. | 1 |
+| Shepherd's Fold | building card | building | 2 | 2 stone, 3 timber, 2 crystal | Makes 1 livestock each round for each adjacent meadow hex; worth 1 point. | 1 |
+| Drovers' Barn | building card | building | 2 | 2 stone, 3 timber, 2 crystal | Makes 1 livestock each round for each adjacent livestock building; worth 1 point. | 1 |
+| Fishery | building card | building | 1 | 3 stone, 3 timber, 2 crystal | Makes 1 livestock each round for each adjacent ocean hex; worth 1 point. | 1 |
 | Hatchery | building card | building | 2 | 6 stone, 6 timber, 6 crystal | Your dragons grow 1 extra step each round. | — |
 | Stone Port | building card | building | 1 | 2 stone, 6 timber, 2 livestock | You trade stone with the merchants at 2:1. | — |
 | Timber Port | building card | building | 1 | 2 stone, 6 timber, 2 livestock | You trade timber with the merchants at 2:1. | — |
 | Crystal Port | building card | building | 1 | 2 stone, 6 timber, 2 livestock | You trade crystal with the merchants at 2:1. | — |
 | Livestock Port | building card | building | 1 | 2 stone, 6 timber, 2 livestock | You trade livestock with the merchants at 2:1. | — |
 | Market | building card | building | 3 | 6 stone, 6 timber, 6 crystal, 4 gold | Makes 1 gold each round for each of your adjacent production buildings, up to 3; worth 1 point. | 1 |
-| Monument | building card | building | 2 | 6 stone, 5 timber | Worth 2 points. Build adjacent to a monument. | 2 |
-| Standing Stones | building card | building | 2 | 5 stone, 6 crystal | Worth 2 points. Build adjacent to a crystal field hex. | 2 |
-| Lighthouse | building card | building | 2 | 7 stone, 4 timber | Worth 2 points. Build adjacent to an ocean hex. | 2 |
-| Guildhall | building card | building | 1 | 5 stone, 6 timber | Worth 2 points. Build adjacent to a trade building. | 2 |
+| Monument | building card | building | 2 | 5 stone, 5 timber | Worth 2 points. Build adjacent to a monument. | 2 |
+| Standing Stones | building card | building | 2 | 5 stone, 5 crystal | Worth 2 points. Build adjacent to a crystal field hex. | 2 |
+| Lighthouse | building card | building | 2 | 6 stone, 4 timber | Worth 2 points. Build adjacent to an ocean hex. | 2 |
+| Guildhall | building card | building | 1 | 5 stone, 5 timber | Worth 2 points. Build adjacent to a trade building. | 2 |
 | Workshop | upgrade | building | 4 | 4 stone, 4 timber, 2 crystal | This production building makes 2 more (1 if it already has a Workshop); worth 1 point. | 1 |
 | Nesting Grounds | upgrade | building | 3 | 4 stone, 2 timber | This dragon building houses 2 more dragons. | — |
 | Windfall | action card | action | 4 | nothing | Gain 3 of one resource other than gold. | — |
@@ -136,42 +136,16 @@ Everything that can be bought, as the game has it. Deck is the deck its cards ar
 | Abyss Wyrm | dragon card | action | 2 | 8 crystal, 4 livestock, 2 gold | water, grows a stage every 3 rounds | — |
 | Reef Drake | dragon card | action | 2 | 8 crystal, 4 livestock | water, grows a stage every 2 rounds | — |
 
-## Reduced costs
-
-Being tried out: in a game made with reduced costs (a TV opened at `/tv?costs=reduced`), these cost less. Everything else costs the same, and the rest of this sheet is without them.
-
-| Name | Cost | Reduced cost |
-|---|---|---|
-| Quarry | 4 timber, 4 crystal, 3 livestock | 3 timber, 3 crystal, 3 livestock |
-| Lumber Camp | 4 stone, 4 crystal, 3 livestock | 3 stone, 3 crystal, 3 livestock |
-| Crystal Mine | 4 stone, 4 timber, 3 livestock | 3 stone, 3 timber, 3 livestock |
-| Pasture | 3 stone, 4 timber, 4 crystal | 3 stone, 3 timber, 3 crystal |
-| Cliff Works | 3 timber, 3 crystal, 2 livestock | 3 timber, 2 crystal, 2 livestock |
-| Stonemason | 3 timber, 3 crystal, 2 livestock | 3 timber, 2 crystal, 2 livestock |
-| Woodcutter's Hut | 3 stone, 3 crystal, 2 livestock | 3 stone, 2 crystal, 2 livestock |
-| Sawmill | 3 stone, 3 crystal, 2 livestock | 3 stone, 2 crystal, 2 livestock |
-| Driftwood Yard | 4 stone, 3 crystal, 3 livestock | 3 stone, 3 crystal, 2 livestock |
-| Crystal Spire | 3 stone, 3 timber, 2 livestock | 3 stone, 2 timber, 2 livestock |
-| Gem Cutter | 3 stone, 3 timber, 2 livestock | 2 stone, 3 timber, 2 livestock |
-| Smelter | 2 stone, 3 timber, 3 livestock | 2 stone, 3 timber, 2 livestock |
-| Shepherd's Fold | 3 stone, 3 timber, 2 crystal | 2 stone, 3 timber, 2 crystal |
-| Drovers' Barn | 2 stone, 3 timber, 3 crystal | 2 stone, 3 timber, 2 crystal |
-| Fishery | 3 stone, 4 timber, 3 crystal | 3 stone, 3 timber, 2 crystal |
-| Monument | 6 stone, 5 timber | 5 stone, 5 timber |
-| Standing Stones | 5 stone, 6 crystal | 5 stone, 5 crystal |
-| Lighthouse | 7 stone, 4 timber | 6 stone, 4 timber |
-| Guildhall | 5 stone, 6 timber | 5 stone, 5 timber |
-
 ## Basic production buildings
 
 Anyone may build these, no card needed.
 
 | Building | Terrain | Cost | Makes each round |
 |---|---|---|---|
-| Quarry | mountain | 4 timber, 4 crystal, 3 livestock | d4 stone (avg 2.5) |
-| Lumber Camp | forest | 4 stone, 4 crystal, 3 livestock | d4 timber (avg 2.5) |
-| Crystal Mine | crystal field | 4 stone, 4 timber, 3 livestock | d4 crystal (avg 2.5) |
-| Pasture | meadow | 3 stone, 4 timber, 4 crystal | d4 livestock (avg 2.5) |
+| Quarry | mountain | 3 timber, 3 crystal, 3 livestock | d4 stone (avg 2.5) |
+| Lumber Camp | forest | 3 stone, 3 crystal, 3 livestock | d4 timber (avg 2.5) |
+| Crystal Mine | crystal field | 3 stone, 3 timber, 3 livestock | d4 crystal (avg 2.5) |
+| Pasture | meadow | 3 stone, 3 timber, 3 crystal | d4 livestock (avg 2.5) |
 
 Workshop (4 stone, 4 timber, 2 crystal): makes 2 more a round, and each more Workshop on the same building 1 more. Also added without the card, as a special project, for 12 stone, 12 timber, 6 crystal.
 
@@ -206,17 +180,17 @@ Each effect is multiplied by how many of the building's six neighbouring hexes c
 
 | Card | Class | Counts | Cost | Each one adds |
 |---|---|---|---|---|
-| Cliff Works | stone building | mountain hexes | 3 timber, 3 crystal, 2 livestock | 1 stone a round |
-| Stonemason | stone building | stone buildings (anyone's) | 3 timber, 3 crystal, 2 livestock | 1 stone a round |
-| Woodcutter's Hut | timber building | forest hexes | 3 stone, 3 crystal, 2 livestock | 1 timber a round |
-| Sawmill | timber building | timber buildings (anyone's) | 3 stone, 3 crystal, 2 livestock | 1 timber a round |
-| Driftwood Yard | timber building | ocean hexes | 4 stone, 3 crystal, 3 livestock | 1 timber a round |
-| Crystal Spire | crystal building | crystal field hexes | 3 stone, 3 timber, 2 livestock | 1 crystal a round |
-| Gem Cutter | crystal building | crystal buildings (anyone's) | 3 stone, 3 timber, 2 livestock | 1 crystal a round |
-| Smelter | crystal building | stone buildings (anyone's) | 2 stone, 3 timber, 3 livestock | 1 crystal a round |
-| Shepherd's Fold | livestock building | meadow hexes | 3 stone, 3 timber, 2 crystal | 1 livestock a round |
-| Drovers' Barn | livestock building | livestock buildings (anyone's) | 2 stone, 3 timber, 3 crystal | 1 livestock a round |
-| Fishery | livestock building | ocean hexes | 3 stone, 4 timber, 3 crystal | 1 livestock a round |
+| Cliff Works | stone building | mountain hexes | 3 timber, 2 crystal, 2 livestock | 1 stone a round |
+| Stonemason | stone building | stone buildings (anyone's) | 3 timber, 2 crystal, 2 livestock | 1 stone a round |
+| Woodcutter's Hut | timber building | forest hexes | 3 stone, 2 crystal, 2 livestock | 1 timber a round |
+| Sawmill | timber building | timber buildings (anyone's) | 3 stone, 2 crystal, 2 livestock | 1 timber a round |
+| Driftwood Yard | timber building | ocean hexes | 3 stone, 3 crystal, 2 livestock | 1 timber a round |
+| Crystal Spire | crystal building | crystal field hexes | 3 stone, 2 timber, 2 livestock | 1 crystal a round |
+| Gem Cutter | crystal building | crystal buildings (anyone's) | 2 stone, 3 timber, 2 livestock | 1 crystal a round |
+| Smelter | crystal building | stone buildings (anyone's) | 2 stone, 3 timber, 2 livestock | 1 crystal a round |
+| Shepherd's Fold | livestock building | meadow hexes | 2 stone, 3 timber, 2 crystal | 1 livestock a round |
+| Drovers' Barn | livestock building | livestock buildings (anyone's) | 2 stone, 3 timber, 2 crystal | 1 livestock a round |
+| Fishery | livestock building | ocean hexes | 3 stone, 3 timber, 2 crystal | 1 livestock a round |
 | Market | gold building | production buildings (your own), up to 3 | 6 stone, 6 timber, 6 crystal, 4 gold | 1 gold a round |
 
 ## Points
@@ -225,26 +199,26 @@ Every way to buy points. Building points are flat: they never count what's adjac
 
 | Source | Pays | Points | Pays per point | Ready |
 |---|---|---|---|---|
-| Quarry | 4 timber, 4 crystal, 3 livestock | 1 | 4 timber, 4 crystal, 3 livestock | now, and makes resources |
-| Lumber Camp | 4 stone, 4 crystal, 3 livestock | 1 | 4 stone, 4 crystal, 3 livestock | now, and makes resources |
-| Crystal Mine | 4 stone, 4 timber, 3 livestock | 1 | 4 stone, 4 timber, 3 livestock | now, and makes resources |
-| Pasture | 3 stone, 4 timber, 4 crystal | 1 | 3 stone, 4 timber, 4 crystal | now, and makes resources |
-| Cliff Works | 3 timber, 3 crystal, 2 livestock | 1 | 3 timber, 3 crystal, 2 livestock | now, and makes resources |
-| Stonemason | 3 timber, 3 crystal, 2 livestock | 1 | 3 timber, 3 crystal, 2 livestock | now, and makes resources |
-| Woodcutter's Hut | 3 stone, 3 crystal, 2 livestock | 1 | 3 stone, 3 crystal, 2 livestock | now, and makes resources |
-| Sawmill | 3 stone, 3 crystal, 2 livestock | 1 | 3 stone, 3 crystal, 2 livestock | now, and makes resources |
-| Driftwood Yard | 4 stone, 3 crystal, 3 livestock | 1 | 4 stone, 3 crystal, 3 livestock | now, and makes resources |
-| Crystal Spire | 3 stone, 3 timber, 2 livestock | 1 | 3 stone, 3 timber, 2 livestock | now, and makes resources |
-| Gem Cutter | 3 stone, 3 timber, 2 livestock | 1 | 3 stone, 3 timber, 2 livestock | now, and makes resources |
-| Smelter | 2 stone, 3 timber, 3 livestock | 1 | 2 stone, 3 timber, 3 livestock | now, and makes resources |
-| Shepherd's Fold | 3 stone, 3 timber, 2 crystal | 1 | 3 stone, 3 timber, 2 crystal | now, and makes resources |
-| Drovers' Barn | 2 stone, 3 timber, 3 crystal | 1 | 2 stone, 3 timber, 3 crystal | now, and makes resources |
-| Fishery | 3 stone, 4 timber, 3 crystal | 1 | 3 stone, 4 timber, 3 crystal | now, and makes resources |
+| Quarry | 3 timber, 3 crystal, 3 livestock | 1 | 3 timber, 3 crystal, 3 livestock | now, and makes resources |
+| Lumber Camp | 3 stone, 3 crystal, 3 livestock | 1 | 3 stone, 3 crystal, 3 livestock | now, and makes resources |
+| Crystal Mine | 3 stone, 3 timber, 3 livestock | 1 | 3 stone, 3 timber, 3 livestock | now, and makes resources |
+| Pasture | 3 stone, 3 timber, 3 crystal | 1 | 3 stone, 3 timber, 3 crystal | now, and makes resources |
+| Cliff Works | 3 timber, 2 crystal, 2 livestock | 1 | 3 timber, 2 crystal, 2 livestock | now, and makes resources |
+| Stonemason | 3 timber, 2 crystal, 2 livestock | 1 | 3 timber, 2 crystal, 2 livestock | now, and makes resources |
+| Woodcutter's Hut | 3 stone, 2 crystal, 2 livestock | 1 | 3 stone, 2 crystal, 2 livestock | now, and makes resources |
+| Sawmill | 3 stone, 2 crystal, 2 livestock | 1 | 3 stone, 2 crystal, 2 livestock | now, and makes resources |
+| Driftwood Yard | 3 stone, 3 crystal, 2 livestock | 1 | 3 stone, 3 crystal, 2 livestock | now, and makes resources |
+| Crystal Spire | 3 stone, 2 timber, 2 livestock | 1 | 3 stone, 2 timber, 2 livestock | now, and makes resources |
+| Gem Cutter | 2 stone, 3 timber, 2 livestock | 1 | 2 stone, 3 timber, 2 livestock | now, and makes resources |
+| Smelter | 2 stone, 3 timber, 2 livestock | 1 | 2 stone, 3 timber, 2 livestock | now, and makes resources |
+| Shepherd's Fold | 2 stone, 3 timber, 2 crystal | 1 | 2 stone, 3 timber, 2 crystal | now, and makes resources |
+| Drovers' Barn | 2 stone, 3 timber, 2 crystal | 1 | 2 stone, 3 timber, 2 crystal | now, and makes resources |
+| Fishery | 3 stone, 3 timber, 2 crystal | 1 | 3 stone, 3 timber, 2 crystal | now, and makes resources |
 | Market | 6 stone, 6 timber, 6 crystal, 4 gold | 1 | 6 stone, 6 timber, 6 crystal, 4 gold | now, and makes resources |
-| Monument, adjacent to a monument | 6 stone, 5 timber | 2 | 3 stone, 2.5 timber | now |
-| Standing Stones, adjacent to a crystal field hex | 5 stone, 6 crystal | 2 | 2.5 stone, 3 crystal | now |
-| Lighthouse, adjacent to an ocean hex | 7 stone, 4 timber | 2 | 3.5 stone, 2 timber | now |
-| Guildhall, adjacent to a trade building | 5 stone, 6 timber | 2 | 2.5 stone, 3 timber | now |
+| Monument, adjacent to a monument | 5 stone, 5 timber | 2 | 2.5 stone, 2.5 timber | now |
+| Standing Stones, adjacent to a crystal field hex | 5 stone, 5 crystal | 2 | 2.5 stone, 2.5 crystal | now |
+| Lighthouse, adjacent to an ocean hex | 6 stone, 4 timber | 2 | 3 stone, 2 timber | now |
+| Guildhall, adjacent to a trade building | 5 stone, 5 timber | 2 | 2.5 stone, 2.5 timber | now |
 | Secret Hoard (action card) | nothing | 2 | nothing | now, uses a hand slot |
 
 Titles: 7 points each, for most combat power across your dragons (at least 55; a dragon counts its stage's power, as in Dragons, hurt or not, eggs 0), most tower floors (at least 4) and most gold (at least 20). Tower floors are worth no other points (each houses 1 more dragon); gold held is worth points only through Largest Hoard.
@@ -350,8 +324,8 @@ How much of each resource every card in both decks costs in total (each card cou
 
 | Resource | In all card costs | Share | Comes from |
 |---|---|---|---|
-| stone | 150 | 18% | tower 1, Quarry, Cliff Works, Stonemason, raid loot (2 of 8 kingdoms) |
-| timber | 143 | 17% | tower 1, Lumber Camp, Woodcutter's Hut, Sawmill, Driftwood Yard, raid loot (2 of 8 kingdoms) |
-| crystal | 328 | 39% | tower 1, Crystal Mine, Crystal Spire, Gem Cutter, Smelter, raid loot (3 of 8 kingdoms) |
-| livestock | 158 | 19% | tower 1, Pasture, Shepherd's Fold, Drovers' Barn, Fishery, raid loot (3 of 8 kingdoms), clearing fauna |
-| gold | 62 | 7% | Market, raid loot (8 of 8 kingdoms), clearing fauna |
+| stone | 141 | 17% | tower 1, Quarry, Cliff Works, Stonemason, raid loot (2 of 8 kingdoms) |
+| timber | 139 | 17% | tower 1, Lumber Camp, Woodcutter's Hut, Sawmill, Driftwood Yard, raid loot (2 of 8 kingdoms) |
+| crystal | 315 | 39% | tower 1, Crystal Mine, Crystal Spire, Gem Cutter, Smelter, raid loot (3 of 8 kingdoms) |
+| livestock | 156 | 19% | tower 1, Pasture, Shepherd's Fold, Drovers' Barn, Fishery, raid loot (3 of 8 kingdoms), clearing fauna |
+| gold | 62 | 8% | Market, raid loot (8 of 8 kingdoms), clearing fauna |

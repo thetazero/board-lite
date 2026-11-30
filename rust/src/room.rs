@@ -221,7 +221,6 @@ struct Inner {
     game_rev: u64, // how many times the game has changed
     done_ids: VecDeque<String>,
     bot_rng: Rng,
-    reduced_costs: bool,
     offers_seen: Seen, // the strong bots' own offers, and since when they've waited
     saved_seats: String,
     behind: bool, // the seats or the recap couldn't be saved when they changed
@@ -450,7 +449,6 @@ impl Room {
             game_rev: 1,
             done_ids: read_done(&file),
             bot_rng: Rng::new(now_ms()),
-            reduced_costs: false,
             offers_seen: Seen::new(),
             saved_seats: String::new(),
             behind: false,
@@ -1034,10 +1032,6 @@ impl Room {
         let name = self.starter(i).map_or("the first to join", |p| i.seats[p].name.as_str());
         if i.has_tv { format!("the TV or {name}") } else { name.into() }
     }
-    /// The room's game, once started, has reduced costs.
-    pub fn reduce_costs(&self) {
-        lock(&self.inner).reduced_costs = true;
-    }
     pub fn start(&self, tok: &str) -> Res {
         self.start_seeded(tok, now_ms())
     }
@@ -1053,7 +1047,7 @@ impl Room {
         if i.seats.len() < MIN_PLAYERS {
             return no(format!("The game needs at least {MIN_PLAYERS} players."));
         }
-        let g = Box::new(Game::new_with(i.seats.len(), seed, self.opts.first_seat, i.reduced_costs));
+        let g = Box::new(Game::new(i.seats.len(), seed, self.opts.first_seat));
         store::save(&self.file, &*g).map_err(|e| Fail::Server(format!("Room {}: could not save the game: {e}", self.code)))?;
         let seats: Vec<Value> = (0..i.seats.len()).map(|p| json!({"name": i.seats[p].name, "kind": i.sender(p).kind})).collect();
         let by = self.sender_of(i, tok);

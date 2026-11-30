@@ -123,9 +123,9 @@ pub struct BuildingDef {
     pub name: S,
     pub class: S,
     pub cost: Bundle,
-    /// What it costs in a game with reduced costs, where that differs.
-    #[serde(rename = "reducedCost")]
-    pub reduced_cost: Option<Bundle>,
+    /// What it costs in a game from before the costs came down, where that differs.
+    #[serde(rename = "oldCost")]
+    pub old_cost: Option<Bundle>,
     pub text: S,
     #[serde(default)]
     pub basic: bool,
@@ -151,9 +151,9 @@ pub struct BuildingDef {
     pub per_max: Option<i64>,
 }
 impl BuildingDef {
-    /// What it costs, in a game with reduced costs or not.
+    /// What it costs, in a game with the reduced costs or one from before them.
     pub fn cost_in(&self, reduced: bool) -> &Bundle {
-        self.reduced_cost.as_ref().filter(|_| reduced).unwrap_or(&self.cost)
+        self.old_cost.as_ref().filter(|_| !reduced).unwrap_or(&self.cost)
     }
 }
 #[derive(Deserialize)]

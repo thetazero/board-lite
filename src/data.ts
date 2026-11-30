@@ -124,7 +124,7 @@ export interface BuildingDef {
   name: string;
   class: BuildingClass;
   cost: Bundle;
-  reducedCost?: Bundle; // what it costs in a game with reduced costs, where that differs (REDUCED_COSTS below)
+  oldCost?: Bundle; // what it costs in a game from before the costs came down, where that differs (OLD_COSTS below)
   text: string;
   basic?: boolean; // anyone may build it without a card
   copies?: number; // cards in the building deck (not basic buildings)
@@ -156,26 +156,26 @@ const portCard = (r: BasicResource): BuildingDef =>
 
 export const BUILDINGS: Record<string, BuildingDef> = {
   // Basic buildings: no card needed.
-  quarry: { name: 'Quarry', class: 'quarry', basic: true, cost: { timber: 4, livestock: 3, crystal: 4 }, terrain: 'mountain', produces: { resource: 'stone', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 stone each round; worth 1 point.' },
-  lumber_camp: { name: 'Lumber Camp', class: 'lumber', basic: true, cost: { stone: 4, crystal: 4, livestock: 3 }, terrain: 'forest', produces: { resource: 'timber', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 timber each round; worth 1 point.' },
-  crystal_mine: { name: 'Crystal Mine', class: 'mine', basic: true, cost: { stone: 4, timber: 4, livestock: 3 }, terrain: 'ley', produces: { resource: 'crystal', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 crystal each round; worth 1 point.' },
-  pasture: { name: 'Pasture', class: 'pasture', basic: true, cost: { timber: 4, crystal: 4, stone: 3 }, terrain: 'meadow', produces: { resource: 'livestock', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 livestock each round; worth 1 point.' },
+  quarry: { name: 'Quarry', class: 'quarry', basic: true, cost: { timber: 3, crystal: 3, livestock: 3 }, terrain: 'mountain', produces: { resource: 'stone', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 stone each round; worth 1 point.' },
+  lumber_camp: { name: 'Lumber Camp', class: 'lumber', basic: true, cost: { stone: 3, crystal: 3, livestock: 3 }, terrain: 'forest', produces: { resource: 'timber', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 timber each round; worth 1 point.' },
+  crystal_mine: { name: 'Crystal Mine', class: 'mine', basic: true, cost: { stone: 3, timber: 3, livestock: 3 }, terrain: 'ley', produces: { resource: 'crystal', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 crystal each round; worth 1 point.' },
+  pasture: { name: 'Pasture', class: 'pasture', basic: true, cost: { stone: 3, timber: 3, crystal: 3 }, terrain: 'meadow', produces: { resource: 'livestock', base: 0, die: 4 }, points: 1, text: 'Makes 1d4 livestock each round; worth 1 point.' },
   roost: { name: 'Roost', class: 'dragon', basic: true, cost: { stone: 4, timber: 4 }, dragonCapacity: 2, text: 'Houses 2 more dragons.' },
   // Worth no points itself: floors count toward Tallest Tower, a side
   // quest and a sink for raid gold (#98), and each houses a dragon (#323).
   tower_floor: { name: 'Tower Floor', class: 'monument', basic: true, cost: { stone: 6, gold: 4 }, onTower: true, dragonCapacity: 1, text: 'Adds a floor to your tower. Houses 1 more dragon; counts toward Tallest Tower.' },
   // Building cards. Most count their neighbours.
-  cliff_works: terrainMaker('Cliff Works', 'quarry', 'stone', 'mountain', { timber: 3, crystal: 3, livestock: 2 }, 2),
-  stonemason: classMaker('Stonemason', 'quarry', 'stone', 'quarry', { timber: 3, crystal: 3, livestock: 2 }, 2),
-  woodcutter: terrainMaker("Woodcutter's Hut", 'lumber', 'timber', 'forest', { stone: 3, crystal: 3, livestock: 2 }, 2),
-  sawmill: classMaker('Sawmill', 'lumber', 'timber', 'lumber', { stone: 3, crystal: 3, livestock: 2 }, 2),
-  driftwood_yard: terrainMaker('Driftwood Yard', 'lumber', 'timber', 'ocean', { stone: 4, crystal: 3, livestock: 3 }, 1),
-  ley_spire: terrainMaker('Crystal Spire', 'mine', 'crystal', 'ley', { stone: 3, timber: 3, livestock: 2 }, 2),
-  gem_cutter: classMaker('Gem Cutter', 'mine', 'crystal', 'mine', { stone: 3, timber: 3, livestock: 2 }, 2),
-  smelter: classMaker('Smelter', 'mine', 'crystal', 'quarry', { timber: 3, stone: 2, livestock: 3 }, 1),
-  shepherds_fold: terrainMaker("Shepherd's Fold", 'pasture', 'livestock', 'meadow', { stone: 3, timber: 3, crystal: 2 }, 2),
-  drovers_barn: classMaker("Drovers' Barn", 'pasture', 'livestock', 'pasture', { timber: 3, crystal: 3, stone: 2 }, 2),
-  fishery: terrainMaker('Fishery', 'pasture', 'livestock', 'ocean', { stone: 3, timber: 4, crystal: 3 }, 1),
+  cliff_works: terrainMaker('Cliff Works', 'quarry', 'stone', 'mountain', { timber: 3, crystal: 2, livestock: 2 }, 2),
+  stonemason: classMaker('Stonemason', 'quarry', 'stone', 'quarry', { timber: 3, crystal: 2, livestock: 2 }, 2),
+  woodcutter: terrainMaker("Woodcutter's Hut", 'lumber', 'timber', 'forest', { stone: 3, crystal: 2, livestock: 2 }, 2),
+  sawmill: classMaker('Sawmill', 'lumber', 'timber', 'lumber', { stone: 3, crystal: 2, livestock: 2 }, 2),
+  driftwood_yard: terrainMaker('Driftwood Yard', 'lumber', 'timber', 'ocean', { stone: 3, crystal: 3, livestock: 2 }, 1),
+  ley_spire: terrainMaker('Crystal Spire', 'mine', 'crystal', 'ley', { stone: 3, timber: 2, livestock: 2 }, 2),
+  gem_cutter: classMaker('Gem Cutter', 'mine', 'crystal', 'mine', { stone: 2, timber: 3, livestock: 2 }, 2),
+  smelter: classMaker('Smelter', 'mine', 'crystal', 'quarry', { stone: 2, timber: 3, livestock: 2 }, 1),
+  shepherds_fold: terrainMaker("Shepherd's Fold", 'pasture', 'livestock', 'meadow', { stone: 2, timber: 3, crystal: 2 }, 2),
+  drovers_barn: classMaker("Drovers' Barn", 'pasture', 'livestock', 'pasture', { stone: 2, timber: 3, crystal: 2 }, 2),
+  fishery: terrainMaker('Fishery', 'pasture', 'livestock', 'ocean', { stone: 3, timber: 3, crystal: 2 }, 1),
   hatchery: { name: 'Hatchery', class: 'dragon', cost: { stone: 6, timber: 6, crystal: 6 }, growthBonus: 1, text: 'Your dragons grow 1 extra step each round.', copies: 2 },
   stone_port: portCard('stone'),
   timber_port: portCard('timber'),
@@ -184,40 +184,39 @@ export const BUILDINGS: Record<string, BuildingDef> = {
   // Gold for a strong engine, while raids stay the main source (#305).
   market: { name: 'Market', class: 'market', cost: { stone: 6, timber: 6, crystal: 6, gold: 4 }, makes: { gold: 1 }, per: 'production', perOwn: true, perMax: 3, points: 1, text: 'Makes 1 gold each round for each of your adjacent production buildings, up to 3; worth 1 point.', copies: 3 },
   // Point cards: a flat 2 points each, built adjacent to what they used to
-  // count (#134). About 11 resources and no gold: 50% better at points than a
-  // production card (8 resources, 1 point), the owner's call.
-  monument: { name: 'Monument', class: 'monument', cost: { stone: 6, timber: 5 }, points: 2, beside: 'monument', text: 'Worth 2 points.', copies: 2 },
-  standing_stones: { name: 'Standing Stones', class: 'monument', cost: { stone: 5, crystal: 6 }, points: 2, beside: 'ley', text: 'Worth 2 points.', copies: 2 },
-  lighthouse: { name: 'Lighthouse', class: 'monument', cost: { stone: 7, timber: 4 }, points: 2, beside: 'ocean', text: 'Worth 2 points.', copies: 2 },
-  guildhall: { name: 'Guildhall', class: 'monument', cost: { stone: 5, timber: 6 }, points: 2, beside: 'trade', text: 'Worth 2 points.', copies: 1 },
+  // count (#134). About 10 resources and no gold: at least 30% better at points than a
+  // production card (7 resources, 1 point).
+  monument: { name: 'Monument', class: 'monument', cost: { stone: 5, timber: 5 }, points: 2, beside: 'monument', text: 'Worth 2 points.', copies: 2 },
+  standing_stones: { name: 'Standing Stones', class: 'monument', cost: { stone: 5, crystal: 5 }, points: 2, beside: 'ley', text: 'Worth 2 points.', copies: 2 },
+  lighthouse: { name: 'Lighthouse', class: 'monument', cost: { stone: 6, timber: 4 }, points: 2, beside: 'ocean', text: 'Worth 2 points.', copies: 2 },
+  guildhall: { name: 'Guildhall', class: 'monument', cost: { stone: 5, timber: 5 }, points: 2, beside: 'trade', text: 'Worth 2 points.', copies: 1 },
 };
 
-// A faster economy, to try out (the owner: games are "too slow"): a game with
-// reduced costs charges these instead. Everything else, the Workshop, dragons
-// and action cards included, costs the same in both. Off unless a game is made
-// with it.
-const REDUCED_COSTS: Record<string, Bundle> = {
-  quarry: { timber: 3, crystal: 3, livestock: 3 },
-  lumber_camp: { stone: 3, crystal: 3, livestock: 3 },
-  crystal_mine: { stone: 3, timber: 3, livestock: 3 },
-  pasture: { stone: 3, timber: 3, crystal: 3 },
-  cliff_works: { timber: 3, crystal: 2, livestock: 2 },
-  stonemason: { timber: 3, crystal: 2, livestock: 2 },
-  woodcutter: { stone: 3, crystal: 2, livestock: 2 },
-  sawmill: { stone: 3, crystal: 2, livestock: 2 },
-  driftwood_yard: { stone: 3, crystal: 3, livestock: 2 },
-  ley_spire: { stone: 3, timber: 2, livestock: 2 },
-  gem_cutter: { stone: 2, timber: 3, livestock: 2 },
-  smelter: { stone: 2, timber: 3, livestock: 2 },
-  shepherds_fold: { stone: 2, timber: 3, crystal: 2 },
-  drovers_barn: { stone: 2, timber: 3, crystal: 2 },
-  fishery: { stone: 3, timber: 3, crystal: 2 },
-  monument: { stone: 5, timber: 5 },
-  standing_stones: { stone: 5, crystal: 5 },
-  lighthouse: { stone: 6, timber: 4 },
-  guildhall: { stone: 5, timber: 5 },
+// Buildings cost less since the owner found games "too slow" (2026-11). A game
+// saved before that (it has no reducedCosts) goes on at the costs it started
+// with. Delete these, and what reads them, once such saves have aged out.
+const OLD_COSTS: Record<string, Bundle> = {
+  quarry: { timber: 4, livestock: 3, crystal: 4 },
+  lumber_camp: { stone: 4, crystal: 4, livestock: 3 },
+  crystal_mine: { stone: 4, timber: 4, livestock: 3 },
+  pasture: { timber: 4, crystal: 4, stone: 3 },
+  cliff_works: { timber: 3, crystal: 3, livestock: 2 },
+  stonemason: { timber: 3, crystal: 3, livestock: 2 },
+  woodcutter: { stone: 3, crystal: 3, livestock: 2 },
+  sawmill: { stone: 3, crystal: 3, livestock: 2 },
+  driftwood_yard: { stone: 4, crystal: 3, livestock: 3 },
+  ley_spire: { stone: 3, timber: 3, livestock: 2 },
+  gem_cutter: { stone: 3, timber: 3, livestock: 2 },
+  smelter: { timber: 3, stone: 2, livestock: 3 },
+  shepherds_fold: { stone: 3, timber: 3, crystal: 2 },
+  drovers_barn: { timber: 3, crystal: 3, stone: 2 },
+  fishery: { stone: 3, timber: 4, crystal: 3 },
+  monument: { stone: 6, timber: 5 },
+  standing_stones: { stone: 5, crystal: 6 },
+  lighthouse: { stone: 7, timber: 4 },
+  guildhall: { stone: 5, timber: 6 },
 };
-for (const [k, cost] of Object.entries(REDUCED_COSTS)) BUILDINGS[k].reducedCost = cost;
+for (const [k, cost] of Object.entries(OLD_COSTS)) BUILDINGS[k].oldCost = cost;
 
 export const BASIC_BUILDINGS = Object.keys(BUILDINGS).filter((k) => BUILDINGS[k].basic);
 

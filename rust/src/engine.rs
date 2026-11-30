@@ -353,8 +353,8 @@ pub struct Game {
     pub rng: Rng,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_seat: Option<usize>,
-    /// Buildings cost their reduced cost, to try out a faster economy.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    /// False only in a save from before building costs came down: it goes on at its old costs.
+    #[serde(default)]
     pub reduced_costs: bool,
 }
 
@@ -402,7 +402,7 @@ impl Card {
             _ => DATA.dragons[k].name,
         }
     }
-    /// What it costs, in a game with reduced costs or not.
+    /// What it costs, in a game with the reduced costs or one from before them.
     pub fn cost(&self, reduced: bool) -> &'static Bundle {
         let k = self.key.0;
         match self.kind() {
@@ -566,9 +566,6 @@ pub fn split_loot(loot: &Bundle, power: &[i64], order: &[usize]) -> Vec<Bundle> 
 
 impl Game {
     pub fn new(players: usize, seed: i64, first: Option<usize>) -> Game {
-        Game::new_with(players, seed, first, false)
-    }
-    pub fn new_with(players: usize, seed: i64, first: Option<usize>, reduced_costs: bool) -> Game {
         let mut rng = Rng::new(seed);
         let map = generate_map(&mut rng, players);
         let first = first.unwrap_or_else(|| Rng::new((seed as i32 ^ 0x51a7) as i64).roll(players as i64) as usize - 1);
@@ -598,7 +595,7 @@ impl Game {
             log: vec![],
             rng,
             first_seat: Some(first),
-            reduced_costs,
+            reduced_costs: true,
         };
         let cards = |m: Vec<(S, usize)>| m.into_iter().flat_map(|(k, n)| vec![Key::of(k); n]).collect::<Vec<_>>();
         let building = cards(DATA.buildings.iter().map(|(k, d)| (*k, d.copies)).chain(DATA.upgrades.iter().map(|(k, d)| (*k, d.copies))).collect());
@@ -611,7 +608,7 @@ impl Game {
             let id = g.id(b'd');
             g.dragons.push(Dragon { id, owner: p, key: project_dragon("fire"), stage: tuning().starting_dragon_stage, growth: 0, damage: 0, perch: None, hungry: false });
         }
-        g.log(format!("A {players}-player game begins. {} goes first. First to {} points wins.{}", pname(first), points_to_win(), if reduced_costs { " Buildings cost less." } else { "" }), ev! {"k": "begin", "players": players, "first": first});
+        g.log(format!("A {players}-player game begins. {} goes first. First to {} points wins.", pname(first), points_to_win()), ev! {"k": "begin", "players": players, "first": first});
         g.start_round();
         g
     }

@@ -21,7 +21,7 @@ export const BOOK_TABS = { howto: 'How to play', board: 'Board', buildings: 'Bui
 export type BookTab = keyof typeof BOOK_TABS;
 
 let book: Rulebook | null = null;
-let reducedBook = false; // whether the book has (or is loading) the reduced costs
+let oldBook = false; // whether the book has (or is loading) the old costs
 let failed = false;
 let loading: Promise<void> | null = null;
 let picsFor = -1; // the seat the pictures were drawn for (their buildings are in its color)
@@ -37,18 +37,18 @@ const cap = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
 
 // Fetches the book (again, if it failed last time), then draws its pictures
 // in the seat's color; `ready` re-renders the page after each.
-// The costs are the game's: reduced, or not.
-export async function loadBook(seat: number, ready: () => void, reduced = false) {
-  if (reduced !== reducedBook) {
-    reducedBook = reduced;
+// The costs are the game's: a game from before they came down has its old ones.
+export async function loadBook(seat: number, ready: () => void, old = false) {
+  if (old !== oldBook) {
+    oldBook = old;
     book = loading = null;
   }
   if (!book) {
     if (!loading) {
       failed = false;
-      const mine: Promise<void> = fetch(`/api/rulebook${reduced ? '?costs=reduced' : ''}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((b: Rulebook) => { if (reduced === reducedBook) book = b; })
-        .catch(() => { if (reduced === reducedBook) failed = true; })
+      const mine: Promise<void> = fetch(`/api/rulebook${old ? '?costs=old' : ''}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((b: Rulebook) => { if (old === oldBook) book = b; })
+        .catch(() => { if (old === oldBook) failed = true; })
         .finally(() => { if (loading === mine) loading = null; });
       loading = mine;
     }

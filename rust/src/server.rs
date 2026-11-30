@@ -513,24 +513,20 @@ impl Server {
                     json!({"lan": lan, "tailscale": tailscale, "port": self.port})
                 }
             })),
-            "rulebook" if get => return Ok(ok(crate::state::rulebook(req.uri().query() == Some("costs=reduced")))),
+            "rulebook" if get => return Ok(ok(crate::state::rulebook(req.uri().query() != Some("costs=old")))),
             "recaps" if get && parts_.len() == 2 => return Ok(self.recap(parts_[1])),
             "saved" if post => return Ok(ok(self.saved(&body(req, MAX_SAVED_BODY).await?))),
             "rooms" => {}
             _ => return Ok(not_found()),
         }
         if parts_.len() == 1 && post {
-            let asked = body(req, MAX_BODY).await?;
-            let remote = asked.get("remote") == Some(&Value::Bool(true));
+            let remote = body(req, MAX_BODY).await?.get("remote") == Some(&Value::Bool(true));
             if let Some(l) = &self.limits {
                 l.new_room(who, self.count())?;
             }
             let mut rooms = lock(&self.rooms);
             let code = new_code(&self.place.rooms, |c| rooms.contains_key(c));
             let room = Room::new(&code, &self.place, remote).map_err(Fail::Server)?;
-            if asked.get("reducedCosts") == Some(&Value::Bool(true)) {
-                room.reduce_costs();
-            }
             let host = room.host.clone();
             rooms.insert(code.clone(), room);
             if self.site.is_none() {
