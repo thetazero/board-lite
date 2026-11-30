@@ -11,7 +11,7 @@ import {
   type BuildingClass, type Bundle, type Resource,
 } from './data.ts';
 import { besideText, bundleText, specialProjectCost } from './engine.ts';
-import { distance, mapRadius, parseKey, terrainCounts, towerSpots } from './map.ts';
+import { distance, landHexes, mapRadius, parseKey, terrainCounts, towerSpots } from './map.ts';
 
 
 // ---------- plain numbers ----------
@@ -102,7 +102,7 @@ function land(): string {
   const counts = [2, 3, 4, 5, 6];
   const deal = counts.map(terrainCounts);
   const rows = terrains.map((t) => [terrainName(t), Object.values(BUILDINGS).filter((b) => b.terrain === t).map((b) => b.name).join(', ') || '—', ...deal.map((d, i) => t === 'harbor' ? '6' : t === 'mountain' ? `${d[t]} + peak` : t === 'desert' ? `${d[t]} + ${counts[i]} towers` : `${d[t]}`)]);
-  const size = counts.map((p) => { const R = mapRadius(p); return `${p}p radius ${R} (${3 * R * (R + 1) + 1} land hexes)`; }).join(', ');
+  const size = counts.map((p) => `${p}p radius ${mapRadius(p)}${p === 2 ? ' less a row off two opposite sides, the ones away from the towers' : ''} (${landHexes(p).length} land hexes)`).join(', ');
   return `## Land
 
 The land is ringed by ocean, where nothing is built. Each of its six coasts has one natural harbor at a random spot between its corners; ports go only on harbors. Land: ${size}. The rest of the land is dealt a fixed number of each terrain, shuffled: each terrain gets an equal share, rounded down, and the remainder is desert. So every map for a player count has the same mix; only where each hex lies is random.
@@ -119,10 +119,8 @@ ${table(['Terrain', 'For', ...counts.map((p) => `${p}p`)], rows)}`;
 // Each seat's land at the start: within 3 steps of its tower, and nearest its
 // tower (a hex as near two towers counts half to each).
 function towerRow(p: number): string[] {
-  const R = mapRadius(p);
   const towers = towerSpots(p).map((k) => parseKey(k)!);
-  const land: [number, number][] = [];
-  for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (distance(q, r) <= R) land.push([q, r]);
+  const land = landHexes(p);
   const near = towers.map(() => 0);
   for (const [q, r] of land) {
     const d = towers.map(([a, b]) => distance(q - a, r - b));

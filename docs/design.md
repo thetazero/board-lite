@@ -148,6 +148,7 @@ The owner (2026-11-03): "great beasts that are hard to kill and give 1 VP for ki
 - You expand outward from your tower: a new building must touch one of yours. Players start spread out and grow toward each other.
 - Good land runs out as players grow toward each other, so the map becomes more contested late in the game.
 - Bigger than the first version: "the map needs to be bigger".
+- About as much room per player at every player count: the 2-player map is trimmed on two opposite sides (#628; the owner: "I don't like how 2 player is a crazy outlier"), and design rule 6 (`test/design/`) keeps every count at 16 to 24 hexes to build on per player.
 - "Ocean around the outside of the map, only natural harbors support markets which should probably be renamed to ports".
 - Neutral kingdoms are not on the map. Raids against them happen in a separate raiding phase of the game.
 - Aggressive fauna holds hexes on the map until dragons clear it (see Holding each other back).

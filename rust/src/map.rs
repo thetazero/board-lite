@@ -116,6 +116,30 @@ fn map_radius(players: usize) -> i32 {
         _ => 6,
     }
 }
+/// Is (q, r) land on the map for this many players? A hexagon, but with 2 players
+/// the two opposite sides away from the towers are each trimmed by a row.
+fn is_land(players: usize, q: i32, r: i32) -> bool {
+    let radius = map_radius(players);
+    distance(q, r) <= radius && !(players == 2 && r.abs() == radius)
+}
+fn land_hexes(players: usize) -> usize {
+    let radius = map_radius(players);
+    (-radius..=radius).map(|q| (-radius..=radius).filter(|r| is_land(players, q, *r)).count()).sum()
+}
+/// The hexes of each of the six coasts, between its corners.
+fn coasts(players: usize) -> [Vec<(i32, i32)>; 6] {
+    let mut at = (map_radius(players), 0);
+    std::array::from_fn(|side| {
+        let step = DIRECTIONS[(side + 2) % 6];
+        let mut walked = vec![];
+        while is_land(players, at.0 + step.0, at.1 + step.1) {
+            at = (at.0 + step.0, at.1 + step.1);
+            walked.push(at);
+        }
+        walked.pop();
+        walked
+    })
+}
 pub fn tower_spots(players: usize) -> Vec<K> {
     if players == 5 {
         return vec![K(4, -1), K(3, -4), K(-2, -2), K(-4, 2), K(-1, 4)];
@@ -140,8 +164,7 @@ fn ring(d: i32) -> Vec<(i32, i32)> {
     out
 }
 fn terrain_deck(players: usize) -> Vec<Key> {
-    let radius = map_radius(players) as i64;
-    let open = 3 * radius * (radius + 1) + 1 - tower_spots(players).len() as i64 - 1 - 6;
+    let open = land_hexes(players) as i64 - tower_spots(players).len() as i64 - 1 - 6;
     let total: i64 = DATA.terrain_weights.values().sum();
     let mut deck = vec![];
     for (t, w) in &DATA.terrain_weights {
@@ -213,13 +236,14 @@ fn roll_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
     let mut hexes: Hexes<Hex> = Hexes::default();
     for q in -radius - 1..=radius + 1 {
         for r in (-radius - 1).max(-q - radius - 1)..=(radius + 1).min(-q + radius + 1) {
-            hexes.insert(K(q, r), Hex { q, r, terrain: if distance(q, r) > radius { ocean } else { desert }, fauna: None, sent: false });
+            let land = is_land(players, q, r);
+            if land || K(q, r).neighbors().iter().any(|n| is_land(players, n.0, n.1)) {
+                hexes.insert(K(q, r), Hex { q, r, terrain: if land { desert } else { ocean }, fauna: None, sent: false });
+            }
         }
     }
     let towers = tower_spots(players);
-    let coast = ring(radius);
-    for side in 0..6 {
-        let between = &coast[(side * radius + 1) as usize..((side + 1) * radius) as usize];
+    for between in &coasts(players) {
         let open: Vec<(i32, i32)> = between.iter().copied().filter(|(q, r)| !K(*q, *r).neighbors().iter().any(|n| towers.contains(n))).collect();
         let (q, r) = rng.pick(if open.is_empty() { between } else { &open });
         hexes[&K(q, r)].terrain = harbor;

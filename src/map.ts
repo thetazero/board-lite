@@ -34,6 +34,21 @@ export function mapRadius(players: number): number {
   return players <= 3 ? 4 : players === 4 ? 5 : 6;
 }
 
+// Is (q, r) land? A hexagon of that radius, but with 2 players the two opposite
+// sides away from the towers are each trimmed by a row, so each player has about
+// as many hexes to build on as with other player counts (#628).
+export function isLand(players: number, q: number, r: number): boolean {
+  const R = mapRadius(players);
+  return distance(q, r) <= R && !(players === 2 && Math.abs(r) === R);
+}
+
+export function landHexes(players: number): [number, number][] {
+  const R = mapRadius(players);
+  const out: [number, number][] = [];
+  for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (isLand(players, q, r)) out.push([q, r]);
+  return out;
+}
+
 // Tower spots, fixed by player count, so each seat has as much land around it
 // as the others. With 2, 3, 4 or 6 players: corners of the ring one in from
 // the coast. Five can't share six corners fairly (#376: the two seats beside
@@ -66,8 +81,7 @@ export function ring(d: number): [number, number][] {
 // towers, the peak and the harbors. Each terrain gets its share of
 // TERRAIN_WEIGHTS, rounded down; the remainder is desert.
 export function terrainCounts(players: number): Partial<Record<Terrain, number>> {
-  const radius = mapRadius(players);
-  const open = 3 * radius * (radius + 1) + 1 - towerSpots(players).length - 1 - 6;
+  const open = landHexes(players).length - towerSpots(players).length - 1 - 6;
   const weights = Object.entries(TERRAIN_WEIGHTS) as [Terrain, number][];
   const total = weights.reduce((s, [, w]) => s + w, 0);
   const counts: Partial<Record<Terrain, number>> = {};
