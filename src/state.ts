@@ -111,7 +111,7 @@ export interface PublicState {
   turn: number;
   turnOrder: number[];
   pointsToWin: number;
-  reducedCosts?: boolean; // buildings cost their reduced cost
+  oldCosts?: boolean; // a game from before building costs came down
   titlePoints: number; // what each title is worth
   elementBeats: Record<string, string>; // the element wheel: what each element beats
   faunaWanderOdds: number; // in production, each beast but a great one moves with a 1 in this chance
@@ -306,7 +306,7 @@ export interface Recap {
 
 // The rulebook on each phone (web/book.ts): every building, upgrade, card,
 // beast and kingdom in the game, with its text, cost and stats, as printed.
-// All it needs to know of a game is whether its costs are reduced.
+// All it needs to know of a game is whether it has the old costs.
 export interface BookBuilding { key: string; name: string; cls: string; text: string; cost: Res; terrain?: string; basic: boolean }
 export interface Rulebook {
   buildings: BookBuilding[]; // the basic buildings, then the building cards
@@ -323,4 +323,4 @@ export interface Rulebook {
   elementBeats: Record<string, string>; // the element wheel: what each element beats
 }
 
-export const rulebook = (reduced = false): Rulebook => ask('rulebook', null, { reduced });
+export const rulebook = (old = false): Rulebook => ask('rulebook', null, { old });

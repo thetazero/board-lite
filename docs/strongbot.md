@@ -42,9 +42,9 @@ npm run league -- report DIR                            # a run's report again
 npm run league -- compare DIR1 DIR2                     # two runs, player count by player count
 ```
 
-Options: `--pool FILE` (default `src/strongbots.json`), `--players 2,3,4`, `--seed N`, `--jobs N` (default half the cores), `--costs reduced` (games with reduced costs); `evolve` also takes `--keep` and `--size` (variants kept, and in the pool). A pool is a JSON file of variants by name, each the numbers it changes from `TUNE`. To try different code, put it behind a new number in `TUNE` (and Rust's `Tune`) whose default keeps today's play, so it can sit at a table with the rest.
+Options: `--pool FILE` (default `src/strongbots.json`), `--players 2,3,4`, `--seed N`, `--jobs N` (default half the cores); `evolve` also takes `--keep` and `--size` (variants kept, and in the pool). A pool is a JSON file of variants by name, each the numbers it changes from `TUNE`. To try different code, put it behind a new number in `TUNE` (and Rust's `Tune`) whose default keeps today's play, so it can sit at a table with the rest.
 
 - **Variants** are rated together, as the leaderboard rates players, with each one's win share: its wins against what its seats would win by chance.
 - **How games went**, by player count: rounds (the average and the middle 80%), when the land fills, where the winner's points came from, how often an early leader wins, titles, dragons, raids, trades, Workshops, resources made; then round by round.
-- A run's games depend only on its pool, players and seed, so a stopped run goes on where it was, and runs with the same seed play the same seeds before and after a change, or with the costs reduced or not. A folder holds one run: other rules or variants are refused.
+- A run's games depend only on its pool, players and seed, so a stopped run goes on where it was, and runs with the same seed play the same seeds before and after a change. A folder holds one run: other rules or variants are refused.
 - Which variant is best depends on who it plays, and the best of many is partly luck. Check a winner on fresh seeds, at mixed tables and in duels. At 4 players a variant that wins 30% instead of 25% takes about 600 games to tell apart.

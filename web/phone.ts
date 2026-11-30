@@ -718,7 +718,7 @@ function wireBook(seat: number, redraw: () => void) {
   const load = () => {
     bookSeat = seat;
     // The screen may have moved on (joined, the game started) before it loads.
-    loadBook(seat, redrawBook, snap?.game?.reducedCosts);
+    loadBook(seat, redrawBook, snap?.game?.oldCosts);
   };
   bookRedraw = redraw;
   const openBook = (tab: BookTab) => {

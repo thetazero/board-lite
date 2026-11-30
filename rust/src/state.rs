@@ -219,7 +219,7 @@ pub struct PublicState<'a> {
     pub turn_order: Vec<usize>,
     pub points_to_win: i64,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub reduced_costs: bool,
+    pub old_costs: bool,
     pub title_points: i64,
     pub element_beats: &'static indexmap::IndexMap<S, S>,
     pub fauna_wander_odds: i64,
@@ -522,7 +522,7 @@ pub fn public_state_with(g: &Game, lines: usize) -> PublicState<'_> {
         turn: g.turn,
         turn_order: g.turn_order(),
         points_to_win: points_to_win(),
-        reduced_costs: g.reduced_costs,
+        old_costs: !g.reduced_costs,
         title_points: t.title_points,
         element_beats: &DATA.element_beats,
         fauna_wander_odds: t.fauna_wander_odds,
@@ -799,7 +799,7 @@ pub fn seat_state_with(g: &Game, p: usize, lines: usize) -> SeatState<'_> {
     }
 }
 
-/// Every building, card, beast and kingdom, as printed (with reduced costs or not), for the phone's rulebook.
+/// Every building, card, beast and kingdom, as printed (or at the old costs), for the phone's rulebook.
 pub fn rulebook(reduced: bool) -> serde_json::Value {
     use serde_json::{Value, json};
     let d = &*DATA;

@@ -3,7 +3,7 @@
 // tables, rated together, with what happened in the games counted. Free: no
 // Claude involved.
 //
-//   npm run league -- play   --out DIR [--pool FILE] [--games 200] [--players 2,3,4,5,6] [--seed 1] [--jobs 8] [--costs reduced]
+//   npm run league -- play   --out DIR [--pool FILE] [--games 200] [--players 2,3,4,5,6] [--seed 1] [--jobs 8]
 //   npm run league -- duel   --out DIR --a NAME --b NAME [same options]      one NAME among seats of the other
 //   npm run league -- evolve --out DIR [--generations 5] [--keep 4] [--size 8] [same options, games a generation]
 //   npm run league -- report DIR
@@ -27,7 +27,7 @@ import { TUNE } from './strongbot.ts';
 import { BEASTS, FAUNA } from './data.ts';
 
 export type Pool = Record<string, Partial<typeof TUNE>>;
-interface Table { game: number; seed: number; seats: string[]; reduced?: boolean /* costs */ }
+interface Table { game: number; seed: number; seats: string[] }
 /** A finished table: what happened, as plain numbers. */
 export interface Played extends Table { winner: number | null; points: number[]; n: Record<string, number>; curve: Record<string, number[]> }
 
@@ -167,7 +167,7 @@ export function digest(s: GameStats): Pick<Played, 'n' | 'curve'> {
 // ---------- playing ----------
 
 function playTable(t: Table, pool: Pool): Played {
-  const r = benchGame(t.seats.map((name) => ({ name, tune: pool[name] })), t.seed, 60, t.reduced);
+  const r = benchGame(t.seats.map((name) => ({ name, tune: pool[name] })), t.seed);
   const s = gameStats(r.game, { seats: t.seats.map((model) => ({ model })) }, `game ${t.game}`);
   if (s.check.length) throw new Error(`game ${t.game}: ${s.check.join('; ')}`);
   return { ...t, winner: r.winner, points: r.points, ...digest(s) };
@@ -307,14 +307,11 @@ async function main() {
   const games = int('games', 200), seed = int('seed', 1), jobs = int('jobs', Math.max(1, Math.floor(cpus().length / 2)));
   const players = opt('players', '2,3,4,5,6').split(',').map(Number);
   if (players.some((n) => !Number.isInteger(n) || n < 2 || n > 6)) throw new Error('--players takes player counts from 2 to 6, like 2,3,4.');
-  const costs = opt('costs', 'normal');
-  if (!['normal', 'reduced'].includes(costs)) throw new Error('--costs takes normal or reduced.');
-  const priced = (ts: Table[]): Table[] => (costs === 'reduced' ? ts.map((t) => ({ ...t, reduced: true })) : ts);
-  if (what === 'play') return void process.stdout.write(report(await run(out, pool, priced(tables(Object.keys(pool), games, players, seed)), jobs), pool));
+  if (what === 'play') return void process.stdout.write(report(await run(out, pool, tables(Object.keys(pool), games, players, seed), jobs), pool));
   if (what === 'duel') {
     const [a, b] = [opt('a', ''), opt('b', '')];
     if (!pool[a] || !pool[b] || a === b) throw new Error('--a and --b: two variants in the pool.');
-    return void process.stdout.write(report(await run(out, pool, priced(duelTables(a, b, games, players, seed)), jobs), pool));
+    return void process.stdout.write(report(await run(out, pool, duelTables(a, b, games, players, seed), jobs), pool));
   }
   // Evolve: each generation plays a league, keeps the best, and fills up with
   // variants near them. Every generation plays seeds of its own, and `base`
@@ -324,7 +321,7 @@ async function main() {
   const rng: Rng = { state: seed * 104729 };
   let now: Pool = { base: {}, ...pool };
   for (let gen = 1; gen <= int('generations', 5); gen++) {
-    const played = await run(join(out, `gen${gen}`), now, priced(tables(Object.keys(now), games, players, seed + gen * 1_000_000)), jobs);
+    const played = await run(join(out, `gen${gen}`), now, tables(Object.keys(now), games, players, seed + gen * 1_000_000), jobs);
     const ranked = ratings(played);
     console.log(`Generation ${gen}: ${ranked.map((r) => `${r.player} ${r.rating.toFixed(0)}±${r.range.toFixed(0)}`).join(', ')}`);
     const best = ranked.slice(0, keep).map((r) => r.player);

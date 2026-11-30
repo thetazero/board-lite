@@ -17,14 +17,14 @@ fn main() {
         let p = int("p") as usize;
         let answer = match q["op"].as_str().unwrap() {
             "new" => {
-                g = Some(Game::new_with(int("players") as usize, int("seed"), q["first"].as_u64().map(|n| n as usize), q["reduced"] == true));
+                g = Some(Game::new(int("players") as usize, int("seed"), q["first"].as_u64().map(|n| n as usize)));
                 json!(null)
             }
             "load" => {
                 g = Some(store::parse(q["text"].as_str().unwrap()).unwrap());
                 json!(null)
             }
-            "rulebook" => state::rulebook(q["reduced"] == true),
+            "rulebook" => state::rulebook(q["old"] != true),
             op => {
                 let g = g.as_mut().unwrap();
                 match op {
