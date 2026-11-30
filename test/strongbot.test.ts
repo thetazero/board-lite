@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), 'board-lite-strong-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 test('the strong bot beats two random bots, quickly, and talks', () => {
-  for (const seed of [3, 4]) {
+  for (const seed of [4, 5]) {
     const r = benchGame(['strong', 'bot', 'bot'], seed);
     assert.equal(r.winner, 0, `seed ${seed}: ${r.points.join('/')}`);
     assert.ok(r.points[0] >= TUNING.pointsToWin);

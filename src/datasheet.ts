@@ -7,7 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { writeFileSync } from 'node:fs';
 import {
-  ACTIONS, BEASTS, BUILDINGS, CLASS_NAMES, DECKS, DRAGONS, ELEMENT_BEATS, ELEMENT_WEAK, FAUNA, FAUNA_BY_DISTANCE, RESOURCES, STAGE_NAMES, TARGETS, TERRAINS, TERRAIN_NOUN, TUNING, UNITS, UNIT_ELEMENTS, UPGRADES, avgDamage, combatPower, orList, targetPower,
+  ACTIONS, BEASTS, BUILDINGS, CLASS_NAMES, DECKS, DRAGONS, ELEMENT_BEATS, ELEMENT_WEAK, FAUNA, FAUNA_WEIGHTS, RESOURCES, STAGE_NAMES, TARGETS, TERRAINS, TERRAIN_NOUN, TUNING, UNITS, UNIT_ELEMENTS, UPGRADES, avgDamage, combatPower, orList, targetPower,
   type BuildingClass, type Bundle, type Resource,
 } from './data.ts';
 import { besideText, bundleText, specialProjectCost } from './engine.ts';
@@ -216,18 +216,17 @@ ${healing()}`;
 
 function fauna(): string {
   const unitRows = Object.entries(FAUNA).map(([k, f]) => {
-    const at = FAUNA_BY_DISTANCE.indexOf(k);
-    const where = at < 0 ? 'cards only' : `${at + 2}${at === FAUNA_BY_DISTANCE.length - 1 ? '+' : ''} steps from the nearest tower`;
-    return [f.name, f.hp, `${f.targets}×${f.dice}d${f.sides} (${n1(avgAttack(f))})`, f.element, cost(f.loot), where];
+    const odds = FAUNA_WEIGHTS[k] ? pct(FAUNA_WEIGHTS[k] / Object.values(FAUNA_WEIGHTS).reduce((a, b) => a + b)) : 'cards only';
+    return [f.name, combatPower(f), f.hp, `${f.targets}×${f.dice}d${f.sides} (${n1(avgAttack(f))})`, f.element, cost(f.loot), odds];
   });
   const cardRows = Object.values(ACTIONS).filter((a) => a.effect === 'send_fauna').map((a) => [a.name, FAUNA[a.fauna!].name, cost(a.cost), a.copies]);
   return `## Fauna
 
-Beasts on the map. Nothing is built on a hex with fauna, and a building under fauna is suppressed: it counts as if it weren't there (see the rules). On their turn, any player may send raid-ready dragons against any beast, in the raids' combat; the hits they take stay on them, into the round's raids, as after a raid. If the beast falls, it is gone and its loot goes to that player, even if they lose to a dragon perched beside it, unless a card placed it: then there is no loot. If not, it stays at full health. In production, each beast has a 1 in ${TUNING.faunaWanderOdds} chance to move to a random adjacent land hex with no tower or beast; one beside no other beast is ${TUNING.faunaSpreadWeight === 2 ? 'twice' : `${TUNING.faunaSpreadWeight} times`} as likely. New fauna comes only from cards.
+Beasts on the map. Nothing is built on a hex with fauna, and a building under fauna is suppressed: it counts as if it weren't there (see the rules). On their turn, any player may send raid-ready dragons against any beast, in the raids' combat; the hits they take stay on them, into the round's raids, as after a raid. If the beast falls, it is gone and its loot goes to that player, even if they lose to a dragon perched beside it, unless a card placed it: then there is no loot. If not, it stays at full health. In production, each beast has a 1 in ${TUNING.faunaWanderOdds} chance to move to a random adjacent land hex with no tower or beast; one beside no other beast is ${TUNING.faunaSpreadWeight === 2 ? 'twice' : `${TUNING.faunaSpreadWeight} times`} as likely. A beast adjacent to another, great beasts aside, always moves if it can. New fauna comes only from cards.
 
-${table(['Beast', 'Health', 'Attack (avg)', 'Element', 'Loot', 'Starts'], unitRows)}
+${table(['Beast', 'Power', 'Health', 'Attack (avg)', 'Element', 'Loot', 'Starting odds'], unitRows)}
 
-On the starting map: one beast per ${TUNING.landHexesPerFauna} land hexes, none within 1 step of a tower.
+On the starting map: one beast per ${TUNING.landHexesPerFauna} land hexes, none within 1 step of a tower. Each one's kind is rolled by the odds above. Where they lie and their kinds are rolled again until every start is hit about as hard: its penalty is within ${pct(TUNING.fairFauna.tolerance)} of the average across starts. A start's penalty is the power of each beast near its tower, times ${TUNING.fairFauna.weights.map((w, i) => `${w} at ${i + 2} steps`).join(', ')}; farther beasts and great beasts count nothing. The average can differ from game to game.
 
 Cards that send fauna (action cards; see Decks for how often they come):
 

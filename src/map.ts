@@ -1,6 +1,6 @@
 // Hex map in axial coordinates (q, r). Keys are "q,r".
 
-import { BASIC_BUILDINGS, BEASTS, BUILDINGS, TERRAIN_WEIGHTS, TUNING, type Terrain } from './data.ts';
+import { BASIC_BUILDINGS, BEASTS, BUILDINGS, FAUNA, TERRAIN_WEIGHTS, TUNING, combatPower, type Terrain } from './data.ts';
 import { ask } from './wasm.ts';
 import type { Rng } from './rng.ts';
 
@@ -120,6 +120,16 @@ export function startOpportunity(hexes: Record<string, Hex>, players: number): n
   return towerSpots(players).map((t) => {
     const rings = Array.from({ length: TUNING.fairStart.rings }, (_, i) => opportunity(hexes, t, i + 1));
     return [...rings, rings.reduce((a, b) => a + b, 0)];
+  });
+}
+
+// Each start's fauna penalty: the combat power of the beasts near its tower, by
+// TUNING.fairFauna's weights.
+export function faunaPenalty(hexes: Record<string, Hex>, players: number): number[] {
+  const fauna = Object.values(hexes).filter((h) => h.fauna && FAUNA[h.fauna]);
+  return towerSpots(players).map((t) => {
+    const [tq, tr] = parseKey(t)!;
+    return fauna.reduce((s, h) => s + (TUNING.fairFauna.weights[distance(h.q - tq, h.r - tr) - 2] ?? 0) * combatPower(FAUNA[h.fauna!]), 0);
   });
 }
 

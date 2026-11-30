@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { botStep, playToEnd } from '../src/bot.ts';
 import { RuleError, apply, splitLoot, bankRates, canRaid, dragonPower, buildingClass, lootOf, buildingPoints, buildingYield, dragonCapacity, newGame, production, score, standings, turnOrder, waitingOn, type Game, type GameEvent } from '../src/engine.ts';
-import { ACTIONS, BEASTS, BUILDINGS, DRAGONS, FAUNA, FAUNA_BY_DISTANCE, RESOURCES, TARGETS, TUNING, UNITS, UPGRADES, combatPower, targetPower } from '../src/data.ts';
+import { ACTIONS, BEASTS, BUILDINGS, DRAGONS, FAUNA, FAUNA_WEIGHTS, RESOURCES, TARGETS, TUNING, UNITS, UPGRADES, combatPower, targetPower } from '../src/data.ts';
 import { publicState, seatState } from '../src/state.ts';
 import { eventHtml } from '../web/common.ts';
 import { seatView, type ViewOptions } from '../src/view.ts';
-import { PEAK, distance, generateMap, isLand, landHexes, leviathanWaters, neighbors, parseKey, startOpportunity, terrainCounts, towerSpots } from '../src/map.ts';
+import { PEAK, distance, faunaPenalty, generateMap, isLand, landHexes, leviathanWaters, neighbors, parseKey, startOpportunity, terrainCounts, towerSpots } from '../src/map.ts';
 
 // What seat p's CLI prints: its view, from the same JSON its phone would get.
 function playerView(g: Game, p: number, logLines = 25, opts: ViewOptions = {}): string {
@@ -349,6 +349,7 @@ test('the ocean rings the land, with one harbor per coast; ports go only on harb
   g.map[sea].terrain = 'ocean';
   g.map[harbor].terrain = 'harbor';
   g.map[land].terrain = 'desert';
+  for (const k of [sea, harbor, land]) delete g.map[k].fauna;
   assert.throws(() => apply(g, 0, { do: 'build_basic', building: 'roost', hex: sea }), RuleError); // nothing on the ocean
   g.players[0].hand.push({ id: 'cport', deck: 'building', key: 'stone_port' });
   assert.throws(() => apply(g, 0, { do: 'build', card: 'cport', hex: land }), RuleError); // a port needs a harbor
@@ -1137,7 +1138,7 @@ test('every map for a player count has the same terrain mix: equal counts, the r
   }
 });
 
-test('the starting map has fauna, at least 2 steps from every tower, stronger further out', () => {
+test('the starting map has fauna, at least 2 steps from every tower', () => {
   for (let players = 2; players <= 6; players++) {
     const g = startingMap(players, 3);
     const land = Object.values(g.map).filter((h) => h.terrain !== 'ocean');
@@ -1146,9 +1147,26 @@ test('the starting map has fauna, at least 2 steps from every tower, stronger fu
     for (const h of fauna) {
       const away = Math.min(...g.towers.map((t) => { const [q, r] = t.split(',').map(Number); return distance(h.q - q, h.r - r); }));
       assert.ok(away >= 2, `${players}p: fauna ${away} step(s) from a tower`);
-      assert.equal(h.fauna, FAUNA_BY_DISTANCE[Math.min(away - 2, FAUNA_BY_DISTANCE.length - 1)]);
     }
   }
+});
+
+test('fair fauna: each start is hit about as hard, the kinds come by their odds, and some maps are wilder', () => {
+  const kinds: Record<string, number> = {};
+  for (let players = 2; players <= 6; players++) {
+    const averages = new Set<number>();
+    for (let seed = 0; seed < 40; seed++) {
+      const { map } = startingMap(players, seed);
+      const pen = faunaPenalty(map, players);
+      const avg = pen.reduce((a, b) => a + b) / pen.length;
+      for (const x of pen) assert.ok(Math.abs(x - avg) <= TUNING.fairFauna.tolerance * avg + 1e-9, `${players}p seed ${seed}: ${pen}`);
+      averages.add(avg);
+      for (const h of Object.values(map)) if (h.fauna && FAUNA[h.fauna]) kinds[h.fauna] = (kinds[h.fauna] ?? 0) + 1;
+    }
+    assert.ok(averages.size > 5, `${players}p: the average never drifts`);
+  }
+  const all = Object.values(kinds).reduce((a, b) => a + b), odds = Object.values(FAUNA_WEIGHTS).reduce((a, b) => a + b);
+  for (const [k, w] of Object.entries(FAUNA_WEIGHTS)) assert.ok(Math.abs(kinds[k] / all - w / odds) < 0.06, `${k}: ${kinds[k]} of ${all}`);
 });
 
 test('the great beasts: the Thunderbird on the centre peak, the Leviathan off a harbor, nothing around them', () => {
@@ -1181,6 +1199,7 @@ function beastGame() {
   g.buildings[beyond] = { type: 'roost', owner: 0, upgrades: [], floors: 0 };
   g.map[ring].terrain = 'meadow';
   delete g.map[ring].fauna;
+  delete g.map[beyond].fauna;
   return { g, ring, beyond };
 }
 
@@ -1318,7 +1337,7 @@ test('a beast hits up to its targets number of different dragons a round, never 
   for (const [n, want] of [[1, 1], [3, 2]]) {
     const { g, beyond } = faunaGame();
     g.map[beyond].fauna = 'basilisk';
-    g.dragons = Array.from({ length: n }, (_, i) => ({ id: `d8${i}`, owner: 0, key: 'frost_wyrm', stage: 2, growth: 0, damage: 0 }));
+    g.dragons = Array.from({ length: n }, (_, i) => ({ id: `d8${i}`, owner: 0, key: 'frost_wyrm', stage: 1, growth: 0, damage: 0 }));
     apply(g, 0, { do: 'clear', hex: beyond, dragons: g.dragons.map((d) => d.id) });
     const rounds = g.log.flatMap((e) => (e.ev?.k === 'combat' ? [e.ev.hits.filter((h) => h.by === 'unit').map((h) => h.d)] : [])).filter((r) => r.length);
     assert.ok(rounds.length);
@@ -1431,6 +1450,25 @@ test('in production the Leviathan moves to another hex of its waters, more often
   assert.ok(mean > even(at) + 0.5, `mean ${mean} vs even ${even(at)}`);
   assert.ok(went.some((d) => d <= 2), 'sometimes close');
   assert.ok(g.log.some((e) => e.ev?.k === 'wander' && e.ev.fauna === 'leviathan'));
+});
+
+test('a beast adjacent to another of the fauna always moves, if it can', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = newGame(2, seed);
+    for (const k of Object.keys(g.map)) if (!BEASTS[g.map[k].fauna ?? '']) delete g.map[k].fauna;
+    for (const d of g.dragons) d.stage = 0;
+    g.dragons.forEach((d) => (d.growth = -1000));
+    const open = (k: string) => g.map[k] && g.map[k].terrain !== 'ocean' && !g.map[k].fauna && !g.buildings[k];
+    const at = Object.keys(g.map).find((k) => open(k) && neighbors(k).every(open))!;
+    const pair = [at, neighbors(at)[0]];
+    for (const k of pair) g.map[k].fauna = 'wolf';
+    const from = g.log.length;
+    keepAll(g);
+    while (g.phase === 'action') apply(g, g.turn, { do: 'end' });
+    // The first to act is beside the other, whichever that is, so it moves.
+    const moves = g.log.slice(from).filter((e) => e.ev?.k === 'wander' && e.ev.fauna === 'wolf');
+    assert.ok(moves.length >= 1, `seed ${seed}: neither moved`);
+  }
 });
 
 test('a wandering beast still moves at random, but more often to a hex beside no other beast', () => {
@@ -1598,10 +1636,11 @@ test('a game saved before round 1\'s first player was random keeps its turn orde
 test("a view shows each player's expected production each round, and what they made at the latest roll", () => {
   const g = newGame(3, 7);
   // P1 has 2 Quarries: their stone is dice.
+  for (const k of Object.keys(g.map)) if (!BEASTS[g.map[k].fauna ?? '']) delete g.map[k].fauna; // none to wander onto them
   for (const k of neighbors(g.towers[0]).filter((n) => g.map[n].terrain !== 'ocean' && !g.map[n].fauna).slice(0, 2)) g.buildings[k] = { type: 'quarry', owner: 0, upgrades: [], floors: 0 };
   const rng = { state: 99 };
   while (g.round < 3) botStep(g, rng); // a bot step plays its move
-  assert.match(playerView(g, 1), /^P1: .*makes stone \d+\+1d4\+1d4 \(expected \d+\)/m);
+  assert.match(playerView(g, 1), /^P1: .*makes stone \d+(?:\+1d4){2,} \(expected [\d.]+\)/m);
   const view = playerView(g, 1);
   for (let p = 0; p < 3; p++) {
     const line = view.split('\n').find((l) => l.startsWith(`P${p + 1}${p === 1 ? ' (you)' : ''}: `))!;
@@ -1616,11 +1655,12 @@ test("a view shows each player's expected production each round, and what they m
 
 test('a Claude player without the expected-production option sees production as it did before it', () => {
   const g = newGame(3, 7);
+  for (const k of Object.keys(g.map)) if (!BEASTS[g.map[k].fauna ?? '']) delete g.map[k].fauna; // none to wander onto them
   for (const k of neighbors(g.towers[0]).filter((n) => g.map[n].terrain !== 'ocean' && !g.map[n].fauna).slice(0, 2)) g.buildings[k] = { type: 'quarry', owner: 0, upgrades: [], floors: 0 };
   const rng = { state: 99 };
   while (g.round < 3) botStep(g, rng);
   const view = playerView(g, 1, 25, { expected: false });
-  assert.match(view, /^P1: .*; makes stone \d+\+1d4\+1d4(, |$)/m);
+  assert.match(view, /^P1: .*; makes stone \d+(?:\+1d4){2,}(, |$)/m);
   assert.doesNotMatch(view, /expected|each round;|made \d+ in round/);
   assert.match(view, /^Each round you make: [^\n]*\.$/m);
   // Every other line is the same as with the option on.

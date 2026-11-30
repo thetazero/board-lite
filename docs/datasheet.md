@@ -288,15 +288,15 @@ Healing: a hurt dragon heals 7 health at each production it's fed, instead of gr
 
 ## Fauna
 
-Beasts on the map. Nothing is built on a hex with fauna, and a building under fauna is suppressed: it counts as if it weren't there (see the rules). On their turn, any player may send raid-ready dragons against any beast, in the raids' combat; the hits they take stay on them, into the round's raids, as after a raid. If the beast falls, it is gone and its loot goes to that player, even if they lose to a dragon perched beside it, unless a card placed it: then there is no loot. If not, it stays at full health. In production, each beast has a 1 in 3 chance to move to a random adjacent land hex with no tower or beast; one beside no other beast is twice as likely. New fauna comes only from cards.
+Beasts on the map. Nothing is built on a hex with fauna, and a building under fauna is suppressed: it counts as if it weren't there (see the rules). On their turn, any player may send raid-ready dragons against any beast, in the raids' combat; the hits they take stay on them, into the round's raids, as after a raid. If the beast falls, it is gone and its loot goes to that player, even if they lose to a dragon perched beside it, unless a card placed it: then there is no loot. If not, it stays at full health. In production, each beast has a 1 in 3 chance to move to a random adjacent land hex with no tower or beast; one beside no other beast is twice as likely. A beast adjacent to another, great beasts aside, always moves if it can. New fauna comes only from cards.
 
-| Beast | Health | Attack (avg) | Element | Loot | Starts |
-|---|---|---|---|---|---|
-| Wolf | 8 | 1×1d6 (3.5) | neutral | 2 livestock | 2 steps from the nearest tower |
-| Cave Bear | 16 | 1×1d10 (5.5) | neutral | 4 livestock | 3 steps from the nearest tower |
-| Basilisk | 28 | 2×1d10 (11) | neutral | 4 livestock, 2 gold | 4+ steps from the nearest tower |
+| Beast | Power | Health | Attack (avg) | Element | Loot | Starting odds |
+|---|---|---|---|---|---|---|
+| Wolf | 5 | 8 | 1×1d6 (3.5) | neutral | 2 livestock | 45% |
+| Cave Bear | 9 | 16 | 1×1d10 (5.5) | neutral | 4 livestock | 35% |
+| Basilisk | 18 | 28 | 2×1d10 (11) | neutral | 4 livestock, 2 gold | 20% |
 
-On the starting map: one beast per 8 land hexes, none within 1 step of a tower.
+On the starting map: one beast per 8 land hexes, none within 1 step of a tower. Each one's kind is rolled by the odds above. Where they lie and their kinds are rolled again until every start is hit about as hard: its penalty is within 20% of the average across starts. A start's penalty is the power of each beast near its tower, times 3 at 2 steps, 2 at 3 steps, 1 at 4 steps; farther beasts and great beasts count nothing. The average can differ from game to game.
 
 Cards that send fauna (action cards; see Decks for how often they come):
 
