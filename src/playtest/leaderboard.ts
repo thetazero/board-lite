@@ -23,7 +23,7 @@ import { BOT, placesFrom, rate, type RatedGame } from './rating.ts';
 export const CACHE = join(homedir(), '.cache', 'board-lite');
 
 interface ResultSeat { seat: string; name?: string; model: string; options?: string[]; modelId?: string; points?: number; costUsd?: number; tokens?: number }
-interface Results { status: string; room?: string; effort?: string; advice?: string; winner: { seat: string } | null; seats: ResultSeat[] }
+interface Results { status: string; room?: string; effort?: string; advice?: string; winner: { seat: string } | null; seats: ResultSeat[]; at?: number /* not in the file: when it was written, ms */ }
 
 /** A finished game, ready to rate, with what it cost each AI seat. */
 export interface Played extends RatedGame {
@@ -41,15 +41,27 @@ export interface Collected { games: Played[]; skipped: Record<string, number> }
  * ("claude-opus-5-5"), that name stands in for the alias, options kept.
  * A seat with +advice is named by its advice too ("+advice:3f2a", from the
  * text), since two advice texts make two different players.
+ * `at` is when the results were written (ms): see PLAIN_NAMES.
  */
-export function playerOf(s: ResultSeat, effort?: string, advice?: string): string | null {
+export function playerOf(s: ResultSeat, effort?: string, advice?: string, at?: number): string | null {
   if (s.model === 'bot') return BOT;
   if (s.model.startsWith('player: ')) return person(s.model.slice('player: '.length));
   if (s.model.startsWith('open')) return null;
   const options = s.options ?? s.model.split('+').slice(1);
   const named = options.map((o) => (o === 'advice' && advice ? `advice:${adviceTag(advice)}` : o));
-  const name = [s.modelId ?? s.model.split('+')[0], ...named].join('+');
+  const name = [s.modelId ?? (options.length ? undefined : plainModel(s.model, at)) ?? s.model.split('+')[0], ...named].join('+');
   return `${name}${effort ? ` @${effort}` : ''}`;
+}
+
+/**
+ * The model each plain name ran in games from before results recorded it
+ * (modelId), as their transcripts say. Only results written before
+ * PLAIN_NAMES_UNTIL: a later plain name may mean a newer model.
+ */
+const PLAIN_NAMES: Record<string, string> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5' };
+const PLAIN_NAMES_UNTIL = Date.parse('2026-11-12T00:00:00Z'); // the last such game ended Nov 11, 19:18 UTC
+function plainModel(name: string, at?: number): string | undefined {
+  return at !== undefined && at < PLAIN_NAMES_UNTIL && Object.hasOwn(PLAIN_NAMES, name) ? PLAIN_NAMES[name] : undefined;
 }
 
 /** A short tag that tells advice texts apart: the first 4 hex digits of its SHA-1. */
@@ -114,12 +126,13 @@ export function collect(opts: { dirs: string[]; rooms: string | null; since?: nu
   for (const f of files) {
     const r = readJson(f) as Results | null;
     if (!r || !recent(f)) continue;
+    r.at = statSync(f).mtimeMs;
     if (r.room) {
       const code = roomCode(r.room);
       if (code) runners.set(code, [...(runners.get(code) ?? []), r]);
       continue;
     }
-    fromResults(r, join(f, '..'), statSync(f).mtimeMs);
+    fromResults(r, join(f, '..'), r.at);
   }
 
   function fromResults(r: Results, dir: string, ended?: number) {
@@ -129,7 +142,7 @@ export function collect(opts: { dirs: string[]; rooms: string | null; since?: nu
     const final = dir ? finalScores(readJson(join(dir, 'game.json'))) : null;
     const winner = r.seats.findIndex((s) => s.seat === r.winner!.seat);
     const places = final ? placesFrom(final.totals, final.winner) : placesFrom(r.seats.map((s) => s.points ?? 0), winner);
-    add(dir, r.seats.map((s, p) => ({ player: playerOf(s, r.effort, r.advice), place: places[p], costUsd: s.costUsd, tokens: s.tokens })), ended);
+    add(dir, r.seats.map((s, p) => ({ player: playerOf(s, r.effort, r.advice, r.at), place: places[p], costUsd: s.costUsd, tokens: s.tokens })), ended);
   }
 
   function add(source: string, seats: { player: string | null; place: number; costUsd?: number; tokens?: number }[], ended?: number) {
@@ -165,7 +178,7 @@ export function collect(opts: { dirs: string[]; rooms: string | null; since?: nu
         if (s.kind !== 'player') return { player: null, place: places[p] };
         for (const r of ran) {
           const mine = r.seats.find((x) => x.name?.toLowerCase() === s.name.toLowerCase() && !x.model.startsWith('player: ') && x.model !== 'bot' && x.model !== 'strongbot');
-          if (mine) return { player: playerOf(mine, r.effort, r.advice), place: places[p], costUsd: mine.costUsd, tokens: mine.tokens };
+          if (mine) return { player: playerOf(mine, r.effort, r.advice, r.at), place: places[p], costUsd: mine.costUsd, tokens: mine.tokens };
         }
         return { player: person(s.name), place: places[p] };
       }), statSync(file).mtimeMs);
@@ -214,10 +227,11 @@ export function sureEnough(dir: string, focusEntries: string[], from: number): s
   // Each entry's name on the leaderboard, from a game it finished (a model's alias resolves to its full name there).
   const names = new Map<string, string>();
   for (const n of readdirSync(dir).filter((n) => /^g\d+$/.test(n))) {
+    const f = join(dir, n, 'results.json');
     let r: any;
-    try { r = JSON.parse(readFileSync(join(dir, n, 'results.json'), 'utf8')); } catch { continue; }
+    try { r = { ...JSON.parse(readFileSync(f, 'utf8')), at: statSync(f).mtimeMs }; } catch { continue; }
     if (r?.status !== 'over') continue;
-    for (const s of r.seats ?? []) { const p = playerOf(s, r.effort, r.advice); if (p) names.set(s.model, p); }
+    for (const s of r.seats ?? []) { const p = playerOf(s, r.effort, r.advice, r.at); if (p) names.set(s.model, p); }
   }
   const mine = focusEntries.map((f) => names.get(resultsLabel(f)));
   if (mine.some((m) => !m)) return null;

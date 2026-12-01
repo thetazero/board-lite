@@ -94,6 +94,17 @@ test('a person who has played under several names is one player', () => {
   assert.equal(who('shoggoth2'), 'shoggoth2 (person)');
 });
 
+test('a plain name from before models were recorded is the model it ran; a later one is not', () => {
+  const old = Date.parse('2026-11-11T19:18:39Z'), later = Date.parse('2026-11-12T00:00:00Z');
+  for (const m of ['haiku', 'sonnet', 'opus']) {
+    assert.equal(playerOf({ seat: 'P1', model: m }, undefined, undefined, old), `claude-${m}-5-5`);
+    assert.equal(playerOf({ seat: 'P1', model: m }, undefined, undefined, later), m);
+    assert.equal(playerOf({ seat: 'P1', model: m }), m, 'no date, no guess');
+  }
+  assert.equal(playerOf({ seat: 'P1', model: 'opus', modelId: 'claude-opus-6' }, undefined, undefined, old), 'claude-opus-6');
+  assert.equal(playerOf({ seat: 'P1', model: 'opus+expected', options: ['expected'] }, undefined, undefined, old), 'opus+expected');
+});
+
 test('a seat with player options is its own player, under the model it reported running', () => {
   assert.equal(playerOf({ seat: 'P1', model: 'opus+expected', options: ['expected'], modelId: 'claude-opus-5-5' }), 'claude-opus-5-5+expected');
   assert.equal(playerOf({ seat: 'P1', model: 'opus', options: [], modelId: 'claude-opus-5-5' }, 'high'), 'claude-opus-5-5 @high');

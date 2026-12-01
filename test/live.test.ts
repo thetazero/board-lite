@@ -173,10 +173,10 @@ test('the whole leaderboard: every rated game, room games too, as npm run leader
     const s = leaderboardState({ dirs: [play], rooms });
     assert.equal(s.kind, 'leaderboard');
     assert.equal(s.finished, 2);
-    assert.deepEqual(s.latest.map((g) => g.seats.map((x) => `${x.player}#${x.place}`).join(' ')), ['losha (person)#1 bot#2', 'opus#1 bot#2'], 'newest first, by place, a person\'s other name as theirs');
+    assert.deepEqual(s.latest.map((g) => g.seats.map((x) => `${x.player}#${x.place}`).join(' ')), ['losha (person)#1 bot#2', 'claude-opus-5-5#1 bot#2'], 'newest first, by place, a person\'s other name as theirs, an old plain name as the model it ran');
     const text = leaderboard(collect({ dirs: [play], rooms }));
     for (const r of s.ratings) assert.ok(text.includes(`| ${r.player} | ${r.rating} | ${r.low} to ${r.high} | ${r.games} |`), `${r.player} as the leaderboard prints it`);
-    assert.equal(s.ratings.find((r) => r.player === 'opus')?.costPerGame, '$9.00');
+    assert.equal(s.ratings.find((r) => r.player === 'claude-opus-5-5')?.costPerGame, '$9.00');
 
     // A game that ends while the page is open counts on the next request.
     writeFileSync(join(rooms, 'ABCD.seats.json'), JSON.stringify({ code: 'ABCD', hostToken: 't', seats: [{ name: 'Shoggoth', kind: 'player' }, { name: 'Cog', kind: 'bot' }] }));

@@ -116,7 +116,7 @@ It reads every finished game it can find and plays none:
 | # | Player | Rating | 95% range | Games | Wins | Average place | Cost a game |
 |---|---|---|---|---|---|---|---|
 | 1 | claude-opus-5-5 | 1676 | 1615 to 1738 | 88 | 68 | 1.30 | $2.26 |
-| 2 | haiku | 1400 | 1364 to 1437 | 88 | 20 | 2.26 | $0.21 |
+| 2 | claude-haiku-5-5 | 1400 | 1364 to 1437 | 88 | 20 | 2.26 | $0.21 |
 | 3 | Lesha (person) | 1378 | 784 to 1971 | 1 | 0 | 2.00 | |
 ```
 
@@ -141,7 +141,7 @@ It prints the same links as a contest's page ([above](#watch-a-contest-live)): o
 
 ### Who's who
 
-- A **model** is the model a Claude seat reported running (`claude-opus-5-5`), or the name it was given (`opus`) for games from before that was recorded; Codex seats are `codex:<model>`. A seat's [player options](playtest.md#claude-player-options) are part of the name (`claude-opus-5-5+expected`), and so is an `--effort` other than the model's own (`claude-opus-5-5 @high`): a model with other options or at another effort is another player.
+- A **model** is the model a Claude seat reported running (`claude-opus-5-5`), or the name it was given (`opus`) if none was recorded. Games from before models were recorded (results written before November 12, 2026, UTC) count plain `haiku`, `sonnet` and `opus` as `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, which their transcripts say they ran (`PLAIN_NAMES` in `src/playtest/leaderboard.ts`); a later plain name stays as it is, since it may mean a newer model. The saved games keep the names they were given. Codex seats are `codex:<model>`. A seat's [player options](playtest.md#claude-player-options) are part of the name (`claude-opus-5-5+expected`), and so is an `--effort` other than the model's own (`claude-opus-5-5 @high`): a model with other options or at another effort is another player.
 - A **person** is the name they joined with, whatever the case. Join with the same name every time to keep one rating. Someone who has played under several names gets one row if those names are in `OTHER_NAMES` in `src/playtest/leaderboard.ts`: add the other name to the list under the name they're rated as (`losha: ['shoggoth', 'thetazero']`), or a new line for a new person. The saved games keep the names they were played under. A player who quit partway (a bot finished for them) isn't rated for that game.
 - `bot` is the random bot (`src/bot.ts`), the same in playtests and on `npm run serve`. `strongbot` is the strong bot (`src/strongbot.ts`): pure code that plays to win, a free baseline between the random bot and the models.
 
