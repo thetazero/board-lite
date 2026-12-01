@@ -142,7 +142,7 @@ It prints the same links as a contest's page ([above](#watch-a-contest-live)): o
 ### Who's who
 
 - A **model** is the model a Claude seat reported running (`claude-opus-5-5`), or the name it was given (`opus`) for games from before that was recorded; Codex seats are `codex:<model>`. A seat's [player options](playtest.md#claude-player-options) are part of the name (`claude-opus-5-5+expected`), and so is an `--effort` other than the model's own (`claude-opus-5-5 @high`): a model with other options or at another effort is another player.
-- A **person** is the name they joined with, whatever the case. Join with the same name every time to keep one rating. A player who quit partway (a bot finished for them) isn't rated for that game.
+- A **person** is the name they joined with, whatever the case. Join with the same name every time to keep one rating. Someone who has played under several names gets one row if those names are in `OTHER_NAMES` in `src/playtest/leaderboard.ts`: add the other name to the list under the name they're rated as (`losha: ['shoggoth', 'thetazero']`), or a new line for a new person. The saved games keep the names they were played under. A player who quit partway (a bot finished for them) isn't rated for that game.
 - `bot` is the random bot (`src/bot.ts`), the same in playtests and on `npm run serve`. `strongbot` is the strong bot (`src/strongbot.ts`): pure code that plays to win, a free baseline between the random bot and the models.
 
 ### What counts

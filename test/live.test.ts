@@ -173,7 +173,7 @@ test('the whole leaderboard: every rated game, room games too, as npm run leader
     const s = leaderboardState({ dirs: [play], rooms });
     assert.equal(s.kind, 'leaderboard');
     assert.equal(s.finished, 2);
-    assert.deepEqual(s.latest.map((g) => g.seats.map((x) => `${x.player}#${x.place}`).join(' ')), ['Shoggoth (person)#1 bot#2', 'opus#1 bot#2'], 'newest first, by place');
+    assert.deepEqual(s.latest.map((g) => g.seats.map((x) => `${x.player}#${x.place}`).join(' ')), ['losha (person)#1 bot#2', 'opus#1 bot#2'], 'newest first, by place, a person\'s other name as theirs');
     const text = leaderboard(collect({ dirs: [play], rooms }));
     for (const r of s.ratings) assert.ok(text.includes(`| ${r.player} | ${r.rating} | ${r.low} to ${r.high} | ${r.games} |`), `${r.player} as the leaderboard prints it`);
     assert.equal(s.ratings.find((r) => r.player === 'opus')?.costPerGame, '$9.00');

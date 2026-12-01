@@ -55,8 +55,21 @@ export function playerOf(s: ResultSeat, effort?: string, advice?: string): strin
 /** A short tag that tells advice texts apart: the first 4 hex digits of its SHA-1. */
 export const adviceTag = (advice: string) => createHash('sha1').update(advice).digest('hex').slice(0, 4);
 
-// People are told apart by the name they joined with, whatever its case.
+/**
+ * People who have played under several names: the name each is rated under, and
+ * the other names they joined with (whatever the case). The games keep the names
+ * joined with; only the leaderboard reads them as one person.
+ */
+const OTHER_NAMES: Record<string, string[]> = {
+  losha: ['shoggoth', 'thetazero', 'Bob', 'dario amodei', 'tom donnelly', 'fable 6', 'Rowan2'],
+};
+
+// People are told apart by the name they joined with, whatever its case, or the
+// name they're rated under if it's one of their other names.
 const people = new Map<string, string>();
+for (const [name, others] of Object.entries(OTHER_NAMES)) {
+  for (const n of [name, ...others]) people.set(n.toLowerCase(), `${name} (person)`);
+}
 function person(name: string): string {
   const key = name.trim().toLowerCase();
   if (!people.has(key)) people.set(key, `${name.trim()} (person)`);
