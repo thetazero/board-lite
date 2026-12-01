@@ -61,7 +61,7 @@ export const adviceTag = (advice: string) => createHash('sha1').update(advice).d
  * joined with; only the leaderboard reads them as one person.
  */
 const OTHER_NAMES: Record<string, string[]> = {
-  losha: ['shoggoth', 'thetazero'],
+  losha: ['shoggoth', 'thetazero', 'Bob', 'dario amodei', 'tom donnelly', 'fable 6', 'Rowan2'],
 };
 
 // People are told apart by the name they joined with, whatever its case, or the
