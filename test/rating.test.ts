@@ -87,6 +87,13 @@ test('the leaderboard reads playtests, and room games with people, bots and Clau
   }
 });
 
+test('a person who has played under several names is one player', () => {
+  const who = (name: string) => playerOf({ seat: 'P1', model: `player: ${name}` });
+  for (const name of ['losha', 'Losha', 'shoggoth', 'Shoggoth', ' thetazero ']) assert.equal(who(name), 'losha (person)');
+  assert.equal(who('Katie'), 'Katie (person)');
+  assert.equal(who('shoggoth2'), 'shoggoth2 (person)');
+});
+
 test('a seat with player options is its own player, under the model it reported running', () => {
   assert.equal(playerOf({ seat: 'P1', model: 'opus+expected', options: ['expected'], modelId: 'claude-opus-5-5' }), 'claude-opus-5-5+expected');
   assert.equal(playerOf({ seat: 'P1', model: 'opus', options: [], modelId: 'claude-opus-5-5' }, 'high'), 'claude-opus-5-5 @high');
