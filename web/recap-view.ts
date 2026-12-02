@@ -152,18 +152,35 @@ const PARTS: { cls: string; label: string; n: (s: RecapStanding) => number }[] =
   { cls: 'hand', label: 'In hand', n: (s) => s.hidden },
 ];
 
+/**
+ * The width of one point, as CSS, the same in every bar, so a part with more
+ * points is never narrower than one with fewer. A part is max(--least, its
+ * points x this) wide, and this is the most that fits every bar: for each,
+ * whichever of its smallest parts are held at --least.
+ */
+export function pointWidth(bars: number[][]): string {
+  const fits = bars.flatMap((parts) => {
+    const down = parts.toSorted((a, b) => b - a);
+    return down.map((_, i) => {
+      const points = down.slice(0, i + 1).reduce((a, b) => a + b, 0);
+      return `(100% - ${down.length - i - 1} * var(--least)) / ${points}`;
+    });
+  });
+  return `min(${[...new Set(fits)].join(', ') || '0px'})`;
+}
+
 /** Where each player's points came from: a bar per player, in final order, split by source. */
 export function breakdownHtml(r: Recap): string {
-  const most = Math.max(1, ...r.standings.map((s) => s.total));
   const used = PARTS.filter((part) => r.standings.some((s) => part.n(s) > 0));
+  const point = pointWidth(r.standings.map((s) => used.map((part) => part.n(s)).filter((n) => n > 0)));
   const rows = r.standings.map((s) => {
-    const bits = used.filter((part) => part.n(s) > 0).map((part) => `<span class="part ${part.cls}" style="flex-grow:${part.n(s)}">${part.n(s)}</span>`).join('');
+    const bits = used.filter((part) => part.n(s) > 0).map((part) => `<span class="part ${part.cls}" style="--n:${part.n(s)}">${part.n(s)}</span>`).join('');
     return `<li><span class="who">${playerTag(s.p, r.names)}</span>
-      <span class="bar"><span class="fill" style="width:${(100 * s.total) / most}%">${bits}</span></span>
+      <span class="bar"><span class="fill">${bits}</span></span>
       <b class="total">${s.total}${icon('points', 1.1)}</b></li>`;
   }).join('');
   const key = used.map((part) => `<span><i class="part ${part.cls}"></i>${part.label}</span>`).join('');
-  return `<ol class="breakdown">${rows}</ol><div class="partkey">${key}</div>`;
+  return `<ol class="breakdown" style="--point:${point}">${rows}</ol><div class="partkey">${key}</div>`;
 }
 
 /** The moments of a game, grouped by round, as a list. */
