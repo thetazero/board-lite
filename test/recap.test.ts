@@ -125,3 +125,26 @@ test("the recap's charts leave room at the right for the longest name and its nu
   const right = (svg: string) => Number(svg.match(/<line class="grid" x1="[\d.]+" x2="([\d.]+)"/)![1]);
   assert.equal(right(raceSvg(r, { width: 600 })), right(powerSvg(r, { width: 600 })));
 });
+
+test('a part of a final score with more points is never drawn narrower, in any bar, and every bar fits', async () => {
+  const { pointWidth } = await import('../web/recap-view.ts');
+  // The KLSS game's bars (#640), then games that hold more or fewer parts at the least width.
+  const games = [
+    [[50, 14, 4, 2], [31, 2, 7, 4, 1, 2], [27, 8, 2], [19, 6, 2], [19, 2]],
+    [[20, 19, 18, 1, 1, 1], [60], []],
+    [[1], [1, 1, 1, 1, 1, 1]],
+  ];
+  for (const bars of games) {
+    for (const [full, least] of [[206, 16], [110, 16], [800, 30]]) {
+      const css = pointWidth(bars).replaceAll('100%', `${full}`).replaceAll('var(--least)', `${least}`);
+      const point = new Function('min', `return ${css}`)(Math.min) as number;
+      const width = (n: number) => Math.max(least, n * point);
+      const sums = bars.map((parts) => parts.reduce((w, n) => w + width(n), 0));
+      assert.ok(point >= 0 && Math.max(...sums) <= full + 1e-6, `${css}: every bar fits ${full}`);
+      if (point > 0) assert.ok(Math.abs(Math.max(...sums) - full) < 1e-6, 'the longest bar fills the row');
+    }
+  }
+  const klss = new Function('min', `return ${pointWidth(games[0]).replaceAll('100%', '206').replaceAll('var(--least)', '16')}`)(Math.min) as number;
+  assert.ok(31 * klss > 27 * klss && 27 * klss > 16, "Quinn's 31 is wider than Sage's 27");
+  assert.equal(pointWidth([[], []]), 'min(0px)');
+});
