@@ -281,9 +281,8 @@ body.tv.pointing.playing #savegame { display: block; }
   box-shadow: 0 0 0 .18em var(--pc), .06em .3em 0 color-mix(in srgb, var(--pc) 45%, #0b081a), .1em .7em 1.1em -.1em #0b081acc; }
 .phead { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
 .pname { font-size: 1.3em; font-weight: 800; color: var(--pc); line-height: 1.1; }
-/* titles and slain beasts: when the row is full they wrap first, then a long name ends in "…": the cards and points always show (#398) */
-.phead .badges { display: flex; flex-wrap: wrap; gap: .2em .45em; }
-.phead .pname { flex-shrink: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+/* always one line: a name too long for the row ends in "…", and the cards and points always show (#398, #610) */
+.phead .pname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .phead .hand, .phead .pts { flex-shrink: 0; }
 .pcard > .doing { display: inline-block; margin: .1em 0; }
 .doing { background: var(--grain), linear-gradient(175deg, #ffd866 0 50%, #f0bb34 50%); color: var(--ink); font-weight: 800; padding: 0 .75em; white-space: nowrap; }
@@ -305,6 +304,9 @@ body.tv.pointing.playing #savegame { display: block; }
 .ptrack.full .pbar { box-shadow: 0 0 0 .12em var(--accent); }
 .pwhy { display: flex; flex-wrap: wrap; gap: 0 .8em; font-size: .78em; line-height: 1.25; color: color-mix(in srgb, var(--ink) 70%, transparent); }
 .pwhy b { color: var(--ink); }
+/* the titles held and great beasts slain, by the points they're worth (#610) */
+.pwhy .badges, .pwhy .badges span { display: inline-flex; gap: .1em; }
+.pwhy .badges { margin: 0 .2em; }
 /* someone has the points to win: the top bar says this round is the last */
 .topbar .goal.last { display: inline-block; background: var(--grain), linear-gradient(175deg, #ffd866 0 50%, #f0bb34 50%); color: var(--ink); font-weight: 700; padding: .05em .7em; border-radius: 3px; font-size: 1.2em; }
 .tvdragon { display: flex; align-items: center; gap: .25em; line-height: 1.1; }
@@ -325,7 +327,7 @@ body.tv.pointing.playing #savegame { display: block; }
 .bdragon svg { width: 1.75em; height: 1.75em; }
 .bdragon .hpbar, .bdragon > i { width: 1.5em; height: .32em; }
 .bdragon.perched svg { border-radius: 50%; box-shadow: 0 0 0 .12em var(--warn); }
-.bsum { display: flex; flex-wrap: wrap; align-items: center; align-self: center; gap: .4em; margin-left: .6em; white-space: nowrap; }
+.bsum { margin-top: .1em; white-space: nowrap; }
 .grow { color: var(--muted); letter-spacing: -.05em; }
 .st-out, .st-perched { font-style: normal; font-weight: 800; }
 .st-perched { color: var(--warn); }
@@ -1348,7 +1350,6 @@ body.tv.remote { font-size: 15px; overflow: auto; }
 .remote .mapwrap svg.map { flex: none; height: auto; max-height: 70vh; }
 .remote .mapwrap .legend { display: none; }
 .remote .board > .offers { position: static; order: 2; transform: none; max-width: none; font-size: 1em; }
-.remote .pcard .phead { flex-wrap: wrap; white-space: normal; }
 .remote .pcard .doing { white-space: normal; }
 .remote .tvdragon b, .remote .tvdragon span { white-space: normal; flex-wrap: wrap; }
 .remote .feedbox ul.feed { max-height: none; }

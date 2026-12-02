@@ -1175,19 +1175,36 @@ export const SCENES: Scene[] = [
     ],
   },
   {
-    // A crowded panel header (#398): one player holds every title and slew
-    // both great beasts, five badges between their name and their points.
+    // A crowded panel (#398, #610): one player holds every title and slew
+    // both great beasts, five icons on the line under their points bar.
     name: 'many-badges-3p',
     players: 3,
     seed: 1,
     until: (g) => g.round === 8 && g.phase === 'action',
-    setup: (g) => {
-      for (const t of Object.keys(g.titles) as (keyof typeof g.titles)[]) g.titles[t] = 0;
-      for (const k of Object.keys(g.map)) if (g.map[k].fauna && BEASTS[g.map[k].fauna!]) delete g.map[k].fauna;
-      for (const b of Object.keys(BEASTS)) g.slain[b] = 0;
-    },
-    shots: () => [{ file: 'tv-many-badges-3p', caption: "TV: a player with every title and both great beasts: their points still show in full", client: 'tv' }],
+    setup: allBadges,
+    shots: () => [{ file: 'tv-many-badges-3p', caption: "TV: a player with every title and both great beasts: the name row is one line, the icons under the bar", client: 'tv' }],
   },
+  ...[2, 4, 5, 6].map((n): Scene => ({
+    // The same with long names and eight dragons each, so every panel shows
+    // its dragons in brief, some perched and some knocked out.
+    name: `many-badges-dragons-${n}p`,
+    players: n,
+    seed: 1,
+    names: LONG_NAMES,
+    until: (g) => g.round === 8 && g.phase === 'action',
+    setup: (g) => {
+      allBadges(g);
+      const hexes = g.players.map((_, p) => Object.keys(g.buildings).find((k) => g.buildings[k].owner === p && g.buildings[k].type !== 'tower')!);
+      g.dragons = [];
+      for (const p of g.players.keys()) {
+        ['ember_wyrm', 'ember_wyrm', 'reef_drake', 'reef_drake', 'bolt_drake', 'bolt_drake', 'bolt_drake', 'ember_wyrm'].forEach((key, k) => {
+          g.dragons.push({ id: `d${g.nextId++}`, owner: p, key, stage: k === 7 ? 0 : 1 + (k % 3), growth: 0, damage: k === 1 ? 99 : 0, ...(k === 2 ? { perch: hexes[(p + 1) % n] } : {}) });
+        });
+      }
+      for (const d of g.dragons) d.damage = Math.min(d.damage, stageStats(d)?.hp ?? 0);
+    },
+    shots: () => [{ file: `tv-many-badges-dragons-${n}p`, caption: `TV (${n} players): every title, both great beasts and eight dragons: the name row is one line and Power has its own`, client: 'tv', sizes: true }],
+  })),
   {
     name: 'last-round-4p',
     players: 4,
@@ -2376,6 +2393,13 @@ function tendable(g: Game) {
     if (c.stage === 0) c.growth = DRAGONS[c.key].growthTime - 1;
   }
   g.players[n - 1].resources.livestock = 0;
+}
+
+// One player holds every title and slew both great beasts.
+function allBadges(g: Game) {
+  for (const t of Object.keys(g.titles) as (keyof typeof g.titles)[]) g.titles[t] = 0;
+  for (const k of Object.keys(g.map)) if (g.map[k].fauna && BEASTS[g.map[k].fauna!]) delete g.map[k].fauna;
+  for (const b of Object.keys(BEASTS)) g.slain[b] = 0;
 }
 
 // The acting player gets three ready adult ice dragons (the Thunderbird's weakness).
