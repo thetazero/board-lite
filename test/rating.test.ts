@@ -110,6 +110,9 @@ test('a seat with player options is its own player, under the model it reported 
   assert.equal(playerOf({ seat: 'P1', model: 'opus', options: [], modelId: 'claude-opus-5-5' }, 'high'), 'claude-opus-5-5 @high');
   assert.equal(playerOf({ seat: 'P1', model: 'opus+expected', options: ['expected'] }), 'opus+expected');
   assert.equal(playerOf({ seat: 'P1', model: 'codex:gpt-5.6-sol' }), 'codex:gpt-5.6-sol');
+  // Fable 5.2 with expected production counts as Fable 5.2; other models keep the option apart.
+  assert.equal(playerOf({ seat: 'P1', model: 'claude-fable-5-2+expected', options: ['expected'], modelId: 'claude-fable-5-2' }), 'claude-fable-5-2');
+  assert.equal(playerOf({ seat: 'P1', model: 'claude-fable-5-2+expected', options: ['expected'], modelId: 'claude-fable-5-2' }, 'high'), 'claude-fable-5-2 @high');
 });
 
 test('a seat with +advice is named by its advice text, so two texts are two players', () => {

@@ -50,8 +50,14 @@ export function playerOf(s: ResultSeat, effort?: string, advice?: string, at?: n
   const options = s.options ?? s.model.split('+').slice(1);
   const named = options.map((o) => (o === 'advice' && advice ? `advice:${adviceTag(advice)}` : o));
   const name = [s.modelId ?? (options.length ? undefined : plainModel(s.model, at)) ?? s.model.split('+')[0], ...named].join('+');
-  return `${name}${effort ? ` @${effort}` : ''}`;
+  return `${SAME_PLAYER[name] ?? name}${effort ? ` @${effort}` : ''}`;
 }
+
+/**
+ * Configurations the leaderboard counts as another player: a model with these
+ * options is rated as the player it names, not on a row of its own.
+ */
+const SAME_PLAYER: Record<string, string> = { 'claude-fable-5-2+expected': 'claude-fable-5-2' };
 
 /**
  * The model each plain name ran in games from before results recorded it
