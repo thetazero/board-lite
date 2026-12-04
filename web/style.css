@@ -509,7 +509,7 @@ q::after { content: close-quote; }
 .summary .moments > li.now { opacity: 1; animation: enter .4s ease-out; }
 .summary .moments > li.now .rnd { color: var(--ink); }
 
-.breakdown { --least: 1.4em; list-style: none; padding: 0; margin: .3em 0; text-align: left; }
+.breakdown { list-style: none; padding: 0; margin: .3em 0; text-align: left; }
 .breakdown li { display: grid; grid-template-columns: 6.5em 1fr 3.6em; align-items: center; gap: .6em; margin: .35em 0; }
 .breakdown .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
 .breakdown .bar { display: block; }
@@ -517,10 +517,11 @@ q::after { content: close-quote; }
 .breakdown li:nth-child(2) .fill { animation-delay: .15s; } .breakdown li:nth-child(3) .fill { animation-delay: .3s; }
 .breakdown li:nth-child(4) .fill { animation-delay: .45s; } .breakdown li:nth-child(5) .fill { animation-delay: .6s; } .breakdown li:nth-child(6) .fill { animation-delay: .75s; }
 @keyframes grow-bar { from { transform: scaleX(0); } }
-.breakdown .part { flex: none; margin: 0; box-sizing: border-box; width: max(var(--least), var(--n) * var(--point)); display: flex; align-items: center; justify-content: center; font-size: .7em; font-weight: 800; color: #fff; box-shadow: inset -2px 0 0 #fff6; }
-.breakdown .part:last-child { border-radius: 0 3px 3px 0; }
+/* To scale, however thin. A number too wide for its part wraps under the full-height ::before, out of sight. */
+.breakdown .part { flex: 0 0 0; min-width: 0; height: 100%; margin: 0; overflow: hidden; display: flex; flex-flow: row-reverse wrap; align-items: center; align-content: flex-start; justify-content: center; font-size: .7em; font-weight: 800; color: #fff; background-image: linear-gradient(to left, #fff6 min(.1em, 25%), #fff0 0); }
+.breakdown .part::before { content: ''; width: .15em; height: 100%; }
 .breakdown .total { text-align: right; white-space: nowrap; }
-.part.buildings { background: #7a5c3e; } .part.monuments { background: #4f7d80; } .part.titles { background: #c4951c; } .part.beasts { background: #6a4bb0; } .part.kingdoms { background: #b0443a; } .part.hand { background: #8a8296; }
+.part.buildings { background-color: #7a5c3e; } .part.monuments { background-color: #4f7d80; } .part.titles { background-color: #c4951c; } .part.beasts { background-color: #6a4bb0; } .part.kingdoms { background-color: #b0443a; } .part.hand { background-color: #8a8296; }
 .partkey { display: flex; flex-wrap: wrap; gap: .4em 1.2em; justify-content: center; color: var(--ink-soft); font-size: 1.1em; }
 .partkey i { display: inline-block; width: .9em; height: .9em; border-radius: 2px; margin-right: .35em; vertical-align: -.1em; }
 
