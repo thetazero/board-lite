@@ -197,7 +197,9 @@ fn fairest<T>(tolerance: f64, mut roll: impl FnMut() -> (f64, T)) -> T {
 
 // The land first, then the fauna on it: each is rolled until it's fair.
 pub fn generate_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
-    let mut hexes = fairest(tuning().fair_start.tolerance, || {
+    let fair = &tuning().fair_start;
+    let tolerance = if players == 2 { fair.tolerance_2p } else { fair.tolerance };
+    let mut hexes = fairest(tolerance, || {
         let hexes = roll_land(rng, players);
         (start_spread(&hexes, players), hexes)
     });

@@ -77,8 +77,9 @@ export const TUNING = {
   // (desert, harbor) costs 1 of the ring, each ocean hex only this much. The
   // map is rerolled until, in each of the first this-many rings and in their
   // total, every start's opportunity is within this share of the average
-  // across starts. The average itself may drift from game to game.
-  fairStart: { rings: 4, oceanCost: 0.7, tolerance: 0.2 },
+  // across starts (with 2 players, a tighter share: #646). The average itself
+  // may drift from game to game.
+  fairStart: { rings: 4, oceanCost: 0.7, tolerance: 0.2, tolerance2p: 0.05 },
   // Fair fauna: a start's penalty is the combat power of each beast near its
   // tower, times this weight at 2, 3 and 4 steps (a beast further off, or a
   // great beast, counts nothing). Only the starting fauna is rerolled, once the

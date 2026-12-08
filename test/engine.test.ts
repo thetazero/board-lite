@@ -1101,8 +1101,8 @@ test('every seat starts with as much land as the others', () => {
 });
 
 test('fair starts: each start has about the average room for basic buildings, ring by ring, and the mix still varies', () => {
-  const tol = TUNING.fairStart.tolerance;
   for (let players = 2; players <= 6; players++) {
+    const tol = players === 2 ? TUNING.fairStart.tolerance2p : TUNING.fairStart.tolerance;
     const totals = new Set<number>();
     const stoneNearFirst = new Set<number>();
     for (let seed = 0; seed < 40; seed++) {

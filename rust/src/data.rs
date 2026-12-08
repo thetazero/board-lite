@@ -272,6 +272,8 @@ pub struct FairStart {
     pub rings: i32,
     pub ocean_cost: f64,
     pub tolerance: f64,
+    #[serde(rename = "tolerance2p")]
+    pub tolerance_2p: f64,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
