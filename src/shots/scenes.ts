@@ -1069,15 +1069,16 @@ export const SCENES: Scene[] = [
   },
   {
     // A big producer on a phone's table view: 6 dice on every row (#333),
-    // set down wherever the terrain fits.
+    // set down wherever the terrain fits, with the small fauna out of the way.
     name: 'production-many-dice-2p',
     players: 2,
     seed: 1,
     remote: true,
     until: (g) => g.round === 2 && g.phase === 'action',
     setup: (g) => {
+      for (const h of Object.values(g.map)) if (h.fauna && !BEASTS[h.fauna]) delete h.fauna;
       for (const type of ['quarry', 'lumber_camp', 'crystal_mine', 'pasture']) {
-        const free = Object.keys(g.map).sort().filter((k) => g.map[k].terrain === BUILDINGS[type].terrain && !g.buildings[k] && !g.map[k].fauna && !nearBeast(g.map, k));
+        const free = Object.keys(g.map).sort().filter((k) => g.map[k].terrain === BUILDINGS[type].terrain && !g.buildings[k] && !nearBeast(g.map, k));
         for (const k of free.slice(0, 6)) g.buildings[k] = { type, owner: 0, upgrades: [], floors: 0 };
       }
       toDiscard(g, [1]);
