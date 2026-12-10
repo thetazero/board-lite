@@ -195,14 +195,9 @@ fn fairest<T>(tolerance: f64, mut roll: impl FnMut() -> (f64, T)) -> T {
     best.unwrap().1
 }
 
-// The land first, then the fauna on it: each is rolled until it's fair.
+// The land first, then the fauna on it, each made fair.
 pub fn generate_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
-    let fair = &tuning().fair_start;
-    let tolerance = if players == 2 { fair.tolerance_2p } else { fair.tolerance };
-    let mut hexes = fairest(tolerance, || {
-        let hexes = roll_land(rng, players);
-        (start_spread(&hexes, players), hexes)
-    });
+    let mut hexes = fair_land(rng, players);
     let towers = tower_spots(players);
     let land: Vec<K> = hexes.iter().filter(|(_, h)| !h.ocean()).map(|(k, _)| *k).collect();
     let spots: Vec<K> = land.iter().copied().filter(|k| towers.iter().all(|t| distance(k.0 - t.0, k.1 - t.1) >= 2) && !near_beast(&hexes, *k)).collect();
@@ -263,21 +258,69 @@ fn opportunity(hexes: &Hexes<Hex>, t: K, ring: &[(i32, i32)]) -> f64 {
     sum
 }
 
-fn start_spread(hexes: &Hexes<Hex>, players: usize) -> f64 {
-    let rings: Vec<Vec<(i32, i32)>> = (1..=tuning().fair_start.rings).map(ring).collect();
-    let rows: Vec<Vec<f64>> = tower_spots(players)
-        .into_iter()
+// How unfair the starts are: how far each is past the tolerance, added up over
+// every ring and the total. 0 is fair.
+fn unfairness(hexes: &Hexes<Hex>, towers: &[K], rings: &[Vec<(i32, i32)>], tolerance: f64) -> f64 {
+    let rows: Vec<Vec<f64>> = towers
+        .iter()
         .map(|t| {
-            let mut row: Vec<f64> = rings.iter().map(|r| opportunity(hexes, t, r)).collect();
-            row.push(row.iter().fold(0.0, |a, b| a + b));
+            let mut row: Vec<f64> = rings.iter().map(|r| opportunity(hexes, *t, r)).collect();
+            row.push(row.iter().sum());
             row
         })
         .collect();
-    let mut worst: f64 = 0.0;
+    let mut over = 0.0;
     for c in 0..rows[0].len() {
-        worst = worst.max(spread(&rows.iter().map(|r| r[c]).collect::<Vec<_>>()));
+        let avg = rows.iter().map(|r| r[c]).sum::<f64>() / rows.len() as f64;
+        over += rows.iter().map(|r| (r[c] - avg).abs() - tolerance * avg).filter(|x| *x > 1e-9).sum::<f64>();
     }
-    worst
+    over
+}
+
+const LAND_ROLLS: usize = 400;
+const LAND_SWAPS: usize = 150;
+
+// Random land, then a desert swapped with another terrain, at random, keeping
+// each swap that's no less fair, until the starts are fair. Rerolling alone
+// almost never gets there with many players (#648). A roll that gets stuck is
+// rolled again; failing them all, the fairest.
+fn fair_land(rng: &mut Rng, players: usize) -> Hexes<Hex> {
+    let fair = &tuning().fair_start;
+    let tolerance = if players == 2 { fair.tolerance_2p } else { fair.tolerance };
+    let towers = tower_spots(players);
+    let rings: Vec<Vec<(i32, i32)>> = (1..=fair.rings).map(ring).collect();
+    let mut best: Option<(f64, Hexes<Hex>)> = None;
+    for _ in 0..LAND_ROLLS {
+        let mut hexes = roll_land(rng, players);
+        let (mut deserts, mut others): (Vec<K>, Vec<K>) = hexes
+            .iter()
+            .filter(|(k, h)| !h.ocean() && h.terrain.0 != "harbor" && !towers.contains(k) && **k != PEAK)
+            .map(|(k, _)| *k)
+            .partition(|k| hexes[k].terrain.0 == "desert");
+        let mut now = unfairness(&hexes, &towers, &rings, tolerance);
+        for _ in 0..LAND_SWAPS {
+            if now == 0.0 {
+                return hexes;
+            }
+            let (i, j) = (rng.below(deserts.len()), rng.below(others.len()));
+            let (d, o) = (deserts[i], others[j]);
+            let (dry, green) = (hexes[&d].terrain, hexes[&o].terrain);
+            hexes[&d].terrain = green;
+            hexes[&o].terrain = dry;
+            let then = unfairness(&hexes, &towers, &rings, tolerance);
+            if then <= now {
+                now = then;
+                (deserts[i], others[j]) = (o, d);
+            } else {
+                hexes[&d].terrain = dry;
+                hexes[&o].terrain = green;
+            }
+        }
+        if best.as_ref().is_none_or(|b| now < b.0) {
+            best = Some((now, hexes));
+        }
+    }
+    best.unwrap().1
 }
 
 fn roll_land(rng: &mut Rng, players: usize) -> Hexes<Hex> {
