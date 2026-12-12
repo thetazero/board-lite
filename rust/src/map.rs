@@ -177,13 +177,16 @@ fn terrain_deck(players: usize) -> Vec<Key> {
     deck
 }
 
-const MAX_ROLLS: usize = 2000;
+// Enough that the land practically always comes out fair: with 6 players about
+// 1 roll in 20,000 is, with 4 about 1 in 6,000 (#648).
+const LAND_ROLLS: usize = 300_000;
+const FAUNA_ROLLS: usize = 2000;
 
 // Rejection sampling: the first roll whose spread is within the tolerance, or
-// the fairest of MAX_ROLLS.
-fn fairest<T>(tolerance: f64, mut roll: impl FnMut() -> (f64, T)) -> T {
+// the fairest of max_rolls.
+fn fairest<T>(max_rolls: usize, tolerance: f64, mut roll: impl FnMut() -> (f64, T)) -> T {
     let mut best: Option<(f64, T)> = None;
-    for _ in 0..MAX_ROLLS {
+    for _ in 0..max_rolls {
         let (spread, rolled) = roll();
         if spread <= tolerance {
             return rolled;
@@ -195,14 +198,23 @@ fn fairest<T>(tolerance: f64, mut roll: impl FnMut() -> (f64, T)) -> T {
     best.unwrap().1
 }
 
-// The land first, then the fauna on it, each made fair.
+// The land first, then the fauna on it: each is rolled until it's fair.
 pub fn generate_map(rng: &mut Rng, players: usize) -> Hexes<Hex> {
-    let mut hexes = fair_land(rng, players);
+    let blank = blank(players);
+    let land = fairest(LAND_ROLLS, tuning().fair_start.tolerance[players - 2], || {
+        let land = roll_land(rng, &blank);
+        (start_spread(&land, &blank), land)
+    });
+    let mut hexes = blank.hexes;
+    for (h, t) in hexes.values_mut().zip(land.terrain) {
+        h.terrain = t;
+    }
+    place_beasts(land.beasts, &mut hexes, players);
     let towers = tower_spots(players);
     let land: Vec<K> = hexes.iter().filter(|(_, h)| !h.ocean()).map(|(k, _)| *k).collect();
     let spots: Vec<K> = land.iter().copied().filter(|k| towers.iter().all(|t| distance(k.0 - t.0, k.1 - t.1) >= 2) && !near_beast(&hexes, *k)).collect();
     let n = (land.len() as f64 / tuning().land_hexes_per_fauna + 0.5).floor() as usize;
-    let fauna = fairest(tuning().fair_fauna.tolerance, || {
+    let fauna = fairest(FAUNA_ROLLS, tuning().fair_fauna.tolerance, || {
         let fauna = roll_fauna(rng, spots.clone(), n);
         (spread(&towers.iter().map(|t| fauna_penalty(&fauna, *t)).collect::<Vec<_>>()), fauna)
     });
@@ -245,87 +257,27 @@ fn spread(starts: &[f64]) -> f64 {
     starts.iter().fold(0.0, |worst: f64, x| worst.max((x - avg).abs() / avg))
 }
 
-fn opportunity(hexes: &Hexes<Hex>, t: K, ring: &[(i32, i32)]) -> f64 {
-    let mut sum = 0.0;
-    for (q, r) in ring {
-        let Some(h) = hexes.get(&K(t.0 + q, t.1 + r)) else { continue };
-        if DATA.basic_buildings.iter().any(|b| DATA.buildings[b].terrain == Some(h.terrain.0)) {
-            sum += 1.0;
-        } else if h.ocean() {
-            sum += 1.0 - tuning().fair_start.ocean_cost;
-        }
-    }
-    sum
+/// What every roll of the land shares: the map before its terrain is rolled,
+/// and the indices in it of the hexes a roll fills or the starts are judged by.
+struct Blank {
+    hexes: Hexes<Hex>,
+    coasts: Vec<Vec<usize>>,
+    open: Vec<usize>,
+    deck: Vec<Key>,
+    // Per tower, per ring.
+    rings: Vec<Vec<Vec<usize>>>,
+    green: Vec<&'static str>,
 }
 
-// How unfair the starts are: how far each is past the tolerance, added up over
-// every ring and the total. 0 is fair.
-fn unfairness(hexes: &Hexes<Hex>, towers: &[K], rings: &[Vec<(i32, i32)>], tolerance: f64) -> f64 {
-    let rows: Vec<Vec<f64>> = towers
-        .iter()
-        .map(|t| {
-            let mut row: Vec<f64> = rings.iter().map(|r| opportunity(hexes, *t, r)).collect();
-            row.push(row.iter().sum());
-            row
-        })
-        .collect();
-    let mut over = 0.0;
-    for c in 0..rows[0].len() {
-        let avg = rows.iter().map(|r| r[c]).sum::<f64>() / rows.len() as f64;
-        over += rows.iter().map(|r| (r[c] - avg).abs() - tolerance * avg).filter(|x| *x > 1e-9).sum::<f64>();
-    }
-    over
+/// One roll of the land: each hex's terrain, and where the great beasts' dice fell.
+struct Land {
+    terrain: Vec<Key>,
+    beasts: [f64; 2],
 }
 
-const LAND_ROLLS: usize = 400;
-const LAND_SWAPS: usize = 150;
-
-// Random land, then a desert swapped with another terrain, at random, keeping
-// each swap that's no less fair, until the starts are fair. Rerolling alone
-// almost never gets there with many players (#648). A roll that gets stuck is
-// rolled again; failing them all, the fairest.
-fn fair_land(rng: &mut Rng, players: usize) -> Hexes<Hex> {
-    let fair = &tuning().fair_start;
-    let tolerance = if players == 2 { fair.tolerance_2p } else { fair.tolerance };
-    let towers = tower_spots(players);
-    let rings: Vec<Vec<(i32, i32)>> = (1..=fair.rings).map(ring).collect();
-    let mut best: Option<(f64, Hexes<Hex>)> = None;
-    for _ in 0..LAND_ROLLS {
-        let mut hexes = roll_land(rng, players);
-        let (mut deserts, mut others): (Vec<K>, Vec<K>) = hexes
-            .iter()
-            .filter(|(k, h)| !h.ocean() && h.terrain.0 != "harbor" && !towers.contains(k) && **k != PEAK)
-            .map(|(k, _)| *k)
-            .partition(|k| hexes[k].terrain.0 == "desert");
-        let mut now = unfairness(&hexes, &towers, &rings, tolerance);
-        for _ in 0..LAND_SWAPS {
-            if now == 0.0 {
-                return hexes;
-            }
-            let (i, j) = (rng.below(deserts.len()), rng.below(others.len()));
-            let (d, o) = (deserts[i], others[j]);
-            let (dry, green) = (hexes[&d].terrain, hexes[&o].terrain);
-            hexes[&d].terrain = green;
-            hexes[&o].terrain = dry;
-            let then = unfairness(&hexes, &towers, &rings, tolerance);
-            if then <= now {
-                now = then;
-                (deserts[i], others[j]) = (o, d);
-            } else {
-                hexes[&d].terrain = dry;
-                hexes[&o].terrain = green;
-            }
-        }
-        if best.as_ref().is_none_or(|b| now < b.0) {
-            best = Some((now, hexes));
-        }
-    }
-    best.unwrap().1
-}
-
-fn roll_land(rng: &mut Rng, players: usize) -> Hexes<Hex> {
+fn blank(players: usize) -> Blank {
     let radius = map_radius(players);
-    let (ocean, desert, harbor) = (Key::of("ocean"), Key::of("desert"), Key::of("harbor"));
+    let (ocean, desert) = (Key::of("ocean"), Key::of("desert"));
     let mut hexes: Hexes<Hex> = Hexes::default();
     for q in -radius - 1..=radius + 1 {
         for r in (-radius - 1).max(-q - radius - 1)..=(radius + 1).min(-q + radius + 1) {
@@ -335,20 +287,53 @@ fn roll_land(rng: &mut Rng, players: usize) -> Hexes<Hex> {
             }
         }
     }
+    hexes[&PEAK].terrain = Key::of("mountain");
     let towers = tower_spots(players);
-    for between in &coasts(players) {
+    let at = |(q, r): (i32, i32)| hexes.get_index_of(&K(q, r));
+    let coasts = coasts(players).into_iter().map(|between| {
         let open: Vec<(i32, i32)> = between.iter().copied().filter(|(q, r)| !K(*q, *r).neighbors().iter().any(|n| towers.contains(n))).collect();
-        let (q, r) = rng.pick(if open.is_empty() { between } else { &open });
-        hexes[&K(q, r)].terrain = harbor;
+        (if open.is_empty() { between } else { open }).into_iter().filter_map(at).collect()
+    });
+    let rings = towers.iter().map(|t| (1..=tuning().fair_start.rings).map(|d| ring(d).into_iter().filter_map(|(q, r)| at((t.0 + q, t.1 + r))).collect()).collect());
+    Blank {
+        coasts: coasts.collect(),
+        open: hexes.iter().enumerate().filter(|(_, (k, h))| h.terrain == desert && !towers.contains(k)).map(|(i, _)| i).collect(),
+        deck: terrain_deck(players),
+        rings: rings.collect(),
+        green: DATA.basic_buildings.iter().filter_map(|b| DATA.buildings[b].terrain).collect(),
+        hexes,
     }
-    let mut deck = terrain_deck(players);
-    let open: Vec<K> = hexes.iter().filter(|(k, h)| h.terrain == desert && !towers.contains(k) && **k != PEAK).map(|(k, _)| *k).collect();
+}
+
+fn roll_land(rng: &mut Rng, blank: &Blank) -> Land {
+    let harbor = Key::of("harbor");
+    let mut terrain: Vec<Key> = blank.hexes.values().map(|h| h.terrain).collect();
+    for spots in &blank.coasts {
+        terrain[rng.pick(spots)] = harbor;
+    }
+    let mut deck = blank.deck.clone();
     rng.shuffle(&mut deck);
-    for (t, k) in deck.into_iter().zip(open) {
-        hexes[&k].terrain = t;
+    let open = blank.open.iter().filter(|i| terrain[**i] != harbor).copied().collect::<Vec<_>>();
+    for (t, i) in deck.into_iter().zip(open) {
+        terrain[i] = t;
     }
-    place_beasts(rng, &mut hexes, players);
-    hexes
+    Land { terrain, beasts: [rng.next(), rng.next()] }
+}
+
+fn start_spread(land: &Land, blank: &Blank) -> f64 {
+    let worth: Vec<f64> = land
+        .terrain
+        .iter()
+        .map(|t| if t.0 == "ocean" { 1.0 - tuning().fair_start.ocean_cost } else if blank.green.contains(&t.0) { 1.0 } else { 0.0 })
+        .collect();
+    let mut totals = vec![0.0; blank.rings.len()];
+    let mut worst: f64 = 0.0;
+    for d in 0..tuning().fair_start.rings as usize {
+        let starts: Vec<f64> = blank.rings.iter().map(|rings| rings[d].iter().fold(0.0, |a, i| a + worth[*i])).collect();
+        worst = worst.max(spread(&starts));
+        totals.iter_mut().zip(starts).for_each(|(t, x)| *t += x);
+    }
+    worst.max(spread(&totals))
 }
 
 /// Is hex k held by a great beast: on it, or next to it?
@@ -356,16 +341,16 @@ pub fn near_beast(hexes: &Hexes<Hex>, k: K) -> bool {
     hexes.get(&k).is_some_and(|h| h.beast()) || k.neighbors().iter().any(|n| hexes.get(n).is_some_and(|h| h.beast()))
 }
 
-fn place_beasts(rng: &mut Rng, hexes: &mut Hexes<Hex>, players: usize) {
-    hexes[&PEAK].terrain = Key::of("mountain");
+fn place_beasts(dice: [f64; 2], hexes: &mut Hexes<Hex>, players: usize) {
+    let pick = |die: f64, of: &[K]| of[(die * of.len() as f64) as usize];
     hexes[&PEAK].fauna = Some(Key::of("thunderbird"));
     let mut harbors: Vec<K> = hexes.iter().filter(|(_, h)| h.terrain.0 == "harbor").map(|(k, _)| *k).collect();
     harbors.sort();
-    let harbor = rng.pick(&harbors);
+    let harbor = pick(dice[0], &harbors);
     let waters = leviathan_waters(hexes, players);
     let sea: Vec<K> = harbor.neighbors().into_iter().filter(|n| hexes.get(n).is_some_and(|h| h.ocean())).collect();
     let clear: Vec<K> = sea.iter().copied().filter(|n| waters.contains(n)).collect();
-    let k = rng.pick(if clear.is_empty() { &sea } else { &clear });
+    let k = pick(dice[1], if clear.is_empty() { &sea } else { &clear });
     hexes[&k].fauna = Some(Key::of("leviathan"));
 }
 
