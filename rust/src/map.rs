@@ -178,8 +178,8 @@ fn terrain_deck(players: usize) -> Vec<Key> {
 }
 
 // Enough that the land practically always comes out fair: with 6 players about
-// 1 roll in 20,000 is, with 4 about 1 in 6,000 (#648).
-const LAND_ROLLS: usize = 300_000;
+// 1 roll in 2,500 is, with fewer 1 in 700 or better (#648).
+const LAND_ROLLS: usize = 50_000;
 const FAUNA_ROLLS: usize = 2000;
 
 // Rejection sampling: the first roll whose spread is within the tolerance, or
