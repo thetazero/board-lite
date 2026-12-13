@@ -1102,7 +1102,7 @@ test('every seat starts with as much land as the others', () => {
 
 test('fair starts: each start has about the average room for basic buildings, ring by ring, and the mix still varies', () => {
   for (let players = 2; players <= 6; players++) {
-    const tol = players === 2 ? TUNING.fairStart.tolerance2p : TUNING.fairStart.tolerance;
+    const tol = TUNING.fairStart.tolerance[players - 2];
     const totals = new Set<number>();
     const stoneNearFirst = new Set<number>();
     for (let seed = 0; seed < 40; seed++) {
@@ -1635,9 +1635,9 @@ test('a game saved before round 1\'s first player was random keeps its turn orde
 
 test("a view shows each player's expected production each round, and what they made at the latest roll", () => {
   const g = newGame(3, 7);
-  // P1 has 2 Quarries: their stone is dice.
+  // P1 has 3 Quarries: their stone is dice.
   for (const k of Object.keys(g.map)) if (!BEASTS[g.map[k].fauna ?? '']) delete g.map[k].fauna; // none to wander onto them
-  for (const k of neighbors(g.towers[0]).filter((n) => g.map[n].terrain !== 'ocean' && !g.map[n].fauna).slice(0, 2)) g.buildings[k] = { type: 'quarry', owner: 0, upgrades: [], floors: 0 };
+  for (const k of neighbors(g.towers[0]).filter((n) => g.map[n].terrain !== 'ocean' && !g.map[n].fauna).slice(0, 3)) g.buildings[k] = { type: 'quarry', owner: 0, upgrades: [], floors: 0 };
   const rng = { state: 99 };
   while (g.round < 3) botStep(g, rng); // a bot step plays its move
   assert.match(playerView(g, 1), /^P1: .*makes stone \d+(?:\+1d4){2,} \(expected [\d.]+\)/m);
@@ -1656,7 +1656,7 @@ test("a view shows each player's expected production each round, and what they m
 test('a Claude player without the expected-production option sees production as it did before it', () => {
   const g = newGame(3, 7);
   for (const k of Object.keys(g.map)) if (!BEASTS[g.map[k].fauna ?? '']) delete g.map[k].fauna; // none to wander onto them
-  for (const k of neighbors(g.towers[0]).filter((n) => g.map[n].terrain !== 'ocean' && !g.map[n].fauna).slice(0, 2)) g.buildings[k] = { type: 'quarry', owner: 0, upgrades: [], floors: 0 };
+  for (const k of neighbors(g.towers[0]).filter((n) => g.map[n].terrain !== 'ocean' && !g.map[n].fauna).slice(0, 3)) g.buildings[k] = { type: 'quarry', owner: 0, upgrades: [], floors: 0 };
   const rng = { state: 99 };
   while (g.round < 3) botStep(g, rng);
   const view = playerView(g, 1, 25, { expected: false });
