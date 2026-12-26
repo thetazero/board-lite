@@ -29,6 +29,8 @@ Caddy gets the HTTPS certificate by itself. The phone page is `https://dragons.e
 
 **When the server can't go on:** the image has `/down.html`, an "Under maintenance" page in one file. Have the proxy answer every request with it, status 503, while `/healthz` fails or the server doesn't answer (`docker cp` gets it out of the image). It refreshes on its own every 30 seconds, so it's gone once the server works again. A tap on a phone already open then says "The server is down. Refresh the page." A move that couldn't be saved didn't happen. (`deploy/compose.yml` doesn't show the page.)
 
+**How it's doing:** `/metrics` has, for Prometheus or anything that reads the same, how many rooms and people there are, and how long requests took by type (`page`, `move`, `claude`...) and status. Requests that wait for others aren't timed, and a stream only until it starts. Anyone can read it, so it never has a room code, name or address. The types are a fixed list in `rust/src/metrics.rs`. board.losha.dev's are drawn at https://peek.losha.dev/board.
+
 ## board.losha.dev
 
 The site itself runs on a machine shared with other projects, set up in `thetazero/box` (private). To put a new version up:

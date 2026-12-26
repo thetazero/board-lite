@@ -13,6 +13,8 @@ pub mod map;
 pub mod mapimage;
 #[cfg(feature = "server")]
 pub mod mcp;
+#[cfg(feature = "server")]
+pub mod metrics;
 pub mod recap;
 pub mod rng;
 #[cfg(feature = "server")]
