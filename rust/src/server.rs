@@ -1,6 +1,7 @@
 //! The server: serves the clients and runs rooms, at home or as a public website.
 use crate::limits::{Hold, Limits, clear_old, is_recap_id, lock, visitor};
 use crate::mcp;
+use crate::metrics::{self, Requests};
 use crate::room::{DOWN, Fail, Here, Listed, Place, Res, Room, new_code, remove_files};
 use bytes::Bytes;
 use futures_util::Stream;
@@ -54,6 +55,7 @@ pub struct Server {
     rooms: Mutex<HashMap<String, Arc<Room>>>,
     pub limits: Option<Limits>,
     health: Mutex<Option<(Instant, bool)>>,
+    requests: Requests,
     drops: watch::Sender<u64>, // closes every connection
     headers: HeaderMap,
 }
@@ -90,6 +92,9 @@ impl HttpBody for Body {
     }
 }
 type Answer = Response<Body>;
+/// On an answer that took as long as whoever asked wanted to wait, so it isn't timed.
+#[derive(Clone)]
+struct Waited;
 
 fn answer(status: StatusCode, mime: &'static str, cache: &'static str, body: Body) -> Answer {
     let mut r = Response::new(body);
@@ -205,7 +210,7 @@ fn via(s: &str) -> Option<&'static str> {
     ["phone", "cli", "claude"].into_iter().find(|v| *v == s)
 }
 /// A room's address: its code, and whether it's the Markdown one.
-fn room_page(path: &str) -> Option<(&str, bool)> {
+pub fn room_page(path: &str) -> Option<(&str, bool)> {
     let code = path.get(1..5).filter(|c| c.bytes().all(|b| b.is_ascii_alphabetic()))?;
     match &path[5..] {
         "" | "/" => Some((code, false)),
@@ -243,7 +248,7 @@ impl Server {
             rooms.insert(code, room);
         }
         let limits = site.is_some().then(Limits::default);
-        Ok(Arc::new(Server { site, place, port, hosted, rooms: Mutex::new(rooms), limits, health: Mutex::new(None), drops: watch::Sender::new(0), headers }))
+        Ok(Arc::new(Server { site, place, port, hosted, rooms: Mutex::new(rooms), limits, health: Mutex::new(None), requests: Requests::default(), drops: watch::Sender::new(0), headers }))
     }
     /// The rooms with a game or players, and their files.
     pub fn in_use(&self) -> Vec<(String, PathBuf)> {
@@ -354,6 +359,8 @@ impl Server {
     }
 
     async fn serve(&self, req: Request<Incoming>, peer: IpAddr) -> Answer {
+        let start = Instant::now();
+        let kind = metrics::kind(req.method() == Method::POST, req.uri().path());
         let mut r = match self.route(req, peer).await {
             Ok(r) => r,
             Err(Fail::Limit(m)) => wrong(StatusCode::TOO_MANY_REQUESTS, m),
@@ -366,7 +373,19 @@ impl Server {
         for (k, v) in &self.headers {
             r.headers_mut().insert(k.clone(), v.clone());
         }
+        if let Some(kind) = kind.filter(|_| r.extensions().get::<Waited>().is_none()) {
+            self.requests.add(kind, r.status().as_u16(), start.elapsed());
+        }
         r
+    }
+    fn metrics(&self) -> Answer {
+        let rooms = self.rooms();
+        let mut page = String::new();
+        metrics::gauge(&mut page, "board_rooms", "Rooms that are kept in memory.", rooms.len());
+        metrics::gauge(&mut page, "board_games", "Rooms with a game or players in it.", rooms.iter().filter(|r| r.in_use()).count());
+        metrics::gauge(&mut page, "board_connected", "Phones, TVs and others that are in a room now.", rooms.iter().map(|r| r.connected()).sum::<usize>());
+        self.requests.write(&mut page, "board_request_seconds");
+        answer(StatusCode::OK, "text/plain; version=0.0.4; charset=utf-8", "no-store", Body::Whole(Some(page.into())))
     }
     fn who(&self, req: &Request<Incoming>, peer: IpAddr) -> String {
         let last = req.headers().get_all("x-forwarded-for").iter().next_back();
@@ -398,6 +417,9 @@ impl Server {
         if path == "/healthz" {
             let can = self.can_save();
             return Ok(json_text(if can { StatusCode::OK } else { StatusCode::SERVICE_UNAVAILABLE }, json!({"ok": can, "rooms": self.count()}).to_string()));
+        }
+        if path == "/metrics" {
+            return Ok(self.metrics());
         }
         let who = self.who(&req, peer);
         if let Some(l) = self.limits.as_ref().filter(|_| first == "api" || first == "mcp") {
@@ -472,14 +494,19 @@ impl Server {
         }
         let _hold = self.hold(who)?; // a wait is held open
         let m = body(req, MAX_MCP_BODY).await?;
-        Ok(match mcp::rpc(&m, |code| self.room(code, who)).await {
+        let waits = m.get("params").and_then(|p| p.get("name")).and_then(Value::as_str) == Some("wait");
+        let mut r = match mcp::rpc(&m, |code| self.room(code, who)).await {
             Some(v) => ok(v),
             None => {
                 let mut r = Response::new(Body::Whole(None));
                 *r.status_mut() = StatusCode::ACCEPTED;
                 r
             }
-        })
+        };
+        if waits {
+            r.extensions_mut().insert(Waited);
+        }
+        Ok(r)
     }
     fn guide(&self, req: &Request<Incoming>, code: Option<&str>) -> Answer {
         let text = mcp::guide(&self.origin(req), code);

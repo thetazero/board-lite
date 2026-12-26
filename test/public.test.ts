@@ -154,6 +154,29 @@ test('a request no URL parser takes is refused, and the server goes on', async (
   } finally { s.close(); }
 });
 
+test('/metrics tells totals by type of request, and nothing of who is in which room', async () => {
+  const s = await host(SITE);
+  try {
+    const { code, hostToken } = (await s.post('/api/rooms', {})).data;
+    const { token } = (await s.post(`/api/rooms/${code}/join`, { name: 'Zelda' })).data;
+    await s.post(`/api/rooms/${code}/do`, { token: 'wrong', command: { do: 'end' } });
+    const stream = await fetch(`${s.url}/api/rooms/${code}/events?token=${token}`);
+    await fetch(`${s.url}/api/rooms/${code}/wait?token=${token}&timeout=0.01`);
+    await s.tool('wait', { game: code, token: 'wrong' });
+    await s.tool('view', { game: code, token });
+    const text = await (await fetch(`${s.url}/metrics`)).text();
+    const has = (line: string) => assert.ok(text.split('\n').includes(line), `${line}\n${text}`);
+    has('board_games 1');
+    has('board_connected 1');
+    has('board_request_seconds_count{type="room",status="2xx"} 2');
+    has('board_request_seconds_count{type="move",status="4xx"} 1');
+    has('board_request_seconds_count{type="stream",status="2xx"} 1');
+    has('board_request_seconds_count{type="claude",status="2xx"} 1'); // and not the wait
+    for (const secret of [code, token, hostToken, 'Zelda', '127.0.0.1']) assert.ok(!text.includes(secret), secret);
+    await stream.body!.cancel();
+  } finally { s.close(); }
+});
+
 // (Which links name a game, and clearing old rooms and recaps, are tested in rust/src/mcp.rs and limits.rs.)
 test('a visitor is their address', () => {
   assert.equal(visitor('::ffff:10.0.0.1'), '10.0.0.1');

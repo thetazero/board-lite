@@ -1381,6 +1381,10 @@ impl Room {
         }
         out
     }
+    /// How many streams and waits are open.
+    pub fn connected(&self) -> usize {
+        self.changes.receiver_count()
+    }
     pub fn watch(&self) -> watch::Receiver<u64> {
         self.changes.subscribe()
     }
