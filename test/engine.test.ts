@@ -624,7 +624,7 @@ test('a Market is a production building: 1 point, counts Markets, not a trade bu
   // No port anywhere: a Guildhall has nowhere to go.
   assert.ok(seatState(g, p).hand.find((c) => c.id === 'cgh')!.blocked);
   assert.throws(() => apply(g, p, { do: 'build', card: 'cgh', hex: hex(b)[0] }), RuleError);
-  // By the slain Thunderbird's peak it makes 2 more.
+  // By the slain Thunderbird's peak it makes more.
   put(PEAK, 'market');
   g.slain.thunderbird = p;
   const there = buildingYield(g, PEAK).makes.gold!.base;

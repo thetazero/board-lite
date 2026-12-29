@@ -1893,7 +1893,7 @@ export const SCENES: Scene[] = [
     seed: 1,
     until: (g) => g.round === 3 && g.phase === 'action',
     setup: (g) => beastHunters(g),
-    shots: () => [{ file: 'tv-beast-slain-3p', caption: 'TV: the Thunderbird slain: +4 points for good, and the freed peak\'s +2 pops up', client: 'tv', waitMs: 4800, then: (room) => room.mutate((g2) => huntPeak(g2)) }],
+    shots: () => [{ file: 'tv-beast-slain-3p', caption: 'TV: the Thunderbird slain: +4 points for good, and the freed peak\'s +1 pops up', client: 'tv', waitMs: 5600, then: (room) => room.mutate((g2) => huntPeak(g2)) }],
   },
   {
     // After the Thunderbird falls: the peak is free and its ring is rich
@@ -1913,7 +1913,7 @@ export const SCENES: Scene[] = [
   },
   {
     // Building by the freed peak (#366): a hex tapped shows what the building
-    // would do there before Build, a Pasture with the peak's 2 more, and a
+    // would do there before Build, a Pasture with the peak's 1 more, and a
     // Hatchery, which makes no resource, told the peak adds nothing.
     name: 'peak-build-3p',
     players: 3,
@@ -1935,7 +1935,7 @@ export const SCENES: Scene[] = [
       const pasture = peakHex(me.basics.find((b) => b.key === 'pasture')!.hexes);
       return [
         { file: 'phone-peak-build-hatchery-3p', caption: 'Phone: a hex by the freed peak tapped for a Hatchery: what it does there, and that the peak adds nothing', client: 'phone', seat: g!.turn, clicks: [card('c900'), '[data-pickhex]', `.pmap [data-hex="${peakHex(me.hand[0].hexes)}"]`] },
-        { file: 'phone-peak-build-pasture-3p', caption: "Phone: a hex by the freed peak tapped for a Pasture: what it makes there, the peak's 2 more included", client: 'phone', seat: g!.turn, clicks: ['[data-tab=more]', '[data-basic=pasture]', `.pmap [data-hex="${pasture}"]`] },
+        { file: 'phone-peak-build-pasture-3p', caption: "Phone: a hex by the freed peak tapped for a Pasture: what it makes there, the peak's 1 more included", client: 'phone', seat: g!.turn, clicks: ['[data-tab=more]', '[data-basic=pasture]', `.pmap [data-hex="${pasture}"]`] },
       ];
     },
   },

@@ -972,9 +972,9 @@ function hexBorder(color: string): THREE.Group {
 }
 
 // The freed peak's bonus, printed on each of its hexes like a board game's
-// number token: a gold paper disc with "+2" inked on it, lying at the hex's
+// number token: a gold paper disc with "+1" inked on it, lying at the hex's
 // front edge (on the summit, its top), where nothing hides it. With the gold border it
-// reads at a glance: these hexes make 2 more (#354).
+// reads at a glance: these hexes make 1 more (#354).
 function bonusToken(n: number, built: boolean, summit: boolean): THREE.Group {
   const R = 0.25, H = 0.04, y = TILE_H + TILE_LIFT + 0.04; // over the fold, so its crease never cuts it
   const ink = new THREE.Mesh(new THREE.CircleGeometry(R * 0.92, 24), inkMat(`+${n}`));
