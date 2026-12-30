@@ -307,7 +307,7 @@ Cards that send fauna (action cards; see Decks for how often they come):
 
 ## Great beasts
 
-Two on every map, the top tier of the fauna: fought like fauna (on your turn, your dragons, to the end), and it is at full health for every fight. Each holds its hex and every hex next to it: nothing is built there while it lives, and a building there is suppressed while it's held. The player who slays one scores its points for good; it never comes back. Once the Thunderbird falls, every production building on or next to its peak makes 2 more a round. The Leviathan keeps to ocean hexes whose hold is clear of every tower's adjacent hexes.
+Two on every map, the top tier of the fauna: fought like fauna (on your turn, your dragons, to the end), and it is at full health for every fight. Each holds its hex and every hex next to it: nothing is built there while it lives, and a building there is suppressed while it's held. The player who slays one scores its points for good; it never comes back. Once the Thunderbird falls, every production building on or next to its peak makes 1 more a round. The Leviathan keeps to ocean hexes whose hold is clear of every tower's adjacent hexes.
 
 | Beast | Health | Attack (avg) | Element | Points | Lives in |
 |---|---|---|---|---|---|

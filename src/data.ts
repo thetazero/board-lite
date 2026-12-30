@@ -95,7 +95,7 @@ export const TUNING = {
   faunaSpreadWeight: 2,
   // Once the Thunderbird falls, each production building on or next to its
   // peak (the centre hex) makes this many more a round.
-  peakBonus: 2,
+  peakBonus: 1,
 };
 
 // A building's class is what upgrades and other buildings' effects refer to.
